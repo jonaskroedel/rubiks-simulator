@@ -756,7 +756,10 @@
             <h3 class="modal-title">⚡ Instant Solve (Fewest Moves)</h3>
             <span class="instant-subtitle">Optimal solution calculated with Kociemba's Two-Phase Algorithm</span>
           </div>
-          <button id="btn-close-instant" class="btn-close-modal">&times;</button>
+          <div class="modal-header-actions">
+            <button id="btn-instant-minimize" class="btn-mini-toggle" title="Toggle Compact Mode (keeps 3D cube fully visible)">🗗 Compact</button>
+            <button id="btn-close-instant" class="btn-close-modal">&times;</button>
+          </div>
         </div>
 
         <div class="instant-body">
@@ -968,17 +971,17 @@
           <div class="dim-inputs-row">
             <div class="dim-field">
               <span class="dim-tag">Width (X)</span>
-              <input id="custom-dim-x" type="number" min="1" max="8" value="3" class="dim-input">
+              <input id="custom-dim-x" type="number" min="1" value="3" class="dim-input">
             </div>
             <span class="dim-mult">×</span>
             <div class="dim-field">
               <span class="dim-tag">Height (Y)</span>
-              <input id="custom-dim-y" type="number" min="1" max="8" value="4" class="dim-input">
+              <input id="custom-dim-y" type="number" min="1" value="4" class="dim-input">
             </div>
             <span class="dim-mult">×</span>
             <div class="dim-field">
               <span class="dim-tag">Depth (Z)</span>
-              <input id="custom-dim-z" type="number" min="1" max="8" value="3" class="dim-input">
+              <input id="custom-dim-z" type="number" min="1" value="3" class="dim-input">
             </div>
           </div>
         </div>
@@ -1024,6 +1027,10 @@
   <script src="puzzles.js"></script>
   <script src="notation.js"></script>
   <script src="kociemba.js"></script>
+  <script src="puzzle_engine.js"></script>
+  <script src="macro_solver.js"></script>
+  <script src="beginner_solver.js"></script>
+  <script src="big_solvers.js"></script>
   <script src="solver.js"></script>
   <script src="cube.js"></script>
   <script src="app.js"></script>

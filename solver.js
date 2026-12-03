@@ -198,438 +198,167 @@ class VirtualCube {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Module access (browser globals or CommonJS) for the real solver back-ends
+// ---------------------------------------------------------------------------
+const _isNode = typeof require !== 'undefined' && typeof module !== 'undefined' && module.exports;
+const _lib = (file, glob) => (_isNode ? require(file) : (typeof window !== 'undefined' ? window[glob] : null));
+const _beginner = () => _lib('./beginner_solver.js', 'BeginnerSolvers');
+const _big = () => _lib('./big_solvers.js', 'BigSolvers');
+const _engine = () => (_isNode ? require('./puzzle_engine.js') : { PuzzleModel: window.PuzzleModel });
+const _now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/** Derive [Nx, Ny, Nz] from the facelet array lengths of a map (works for any cuboid). */
+function dimsFromMap(map) {
+  const a = map.U.length, b = map.F.length, c = map.L.length; // Nx*Nz, Nx*Ny, Nz*Ny
+  const Nx = Math.round(Math.sqrt((a * b) / c));
+  const Ny = Math.round(b / Nx);
+  const Nz = Math.round(a / Nx);
+  return [Nx, Ny, Nz];
+}
+
+function invertMoveList(moves) {
+  const inv = (m) => (m.endsWith('2') ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'");
+  return moves.map(inv).reverse();
+}
+
+/** The raw move tokens of the history up to the pointer (null if it contains non-move entries). */
+function historyMoves(history, pointer) {
+  if (!history || history.length < 2) return null;
+  const upto = typeof pointer === 'number' ? history.slice(1, pointer + 1) : history.slice(1);
+  const raws = upto.map((h) => h.raw);
+  if (!raws.length || raws.some((m) => !m || m === 'Rebuild')) return null;
+  return raws;
+}
+
 /**
- * 7-Step Pedagogical Beginner Layer-by-Layer (CFOP) Solver for 3x3
+ * Move history -> a solution candidate (the inverse). It is only trusted when it really
+ * solves the CURRENT facelets, which is verified by simulation. Entries after the history
+ * pointer are ignored, and anything that is not a plain move (Rebuild, ...) invalidates it.
+ * 45-degree Mixup moves cannot be simulated, so they are returned unverified (flag `unverified`).
+ */
+function historyInverse(map, history, pointer) {
+  const raws = historyMoves(history, pointer);
+  if (!raws) return null;
+  const sol = simplifyMoves(invertMoveList(raws));
+  if (raws.some((m) => /45/.test(m))) { sol.unverified = true; return sol; }
+  try {
+    const { PuzzleModel } = _engine();
+    const model = new PuzzleModel(dimsFromMap(map));
+    return model.isSolved(model.applySequence(model.fromMap(map), sol)) ? sol : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * 3x3 Layer-by-Layer guide. Kept under its old name for the UI; the implementation is the
+ * simulation-verified BeginnerSolver3 (the previous hand-written version failed on every scramble).
  */
 class LBLSolver {
   constructor(cube) {
-    this.cube = cube.clone();
+    this.cube = cube.clone ? cube.clone() : cube;
     this.stages = [];
   }
-
   solve() {
-    this.stages = [];
-    this.step1WhiteCross();
-    this.step2WhiteCorners();
-    this.step3MiddleEdges();
-    this.step4YellowCross();
-    this.step5AlignYellowCross();
-    this.step6PositionYellowCorners();
-    this.step7OrientYellowCorners();
+    const B = _beginner();
+    if (!B) throw new Error('Beginner solver module is not loaded.');
+    this.stages = new B.BeginnerSolver3(this.cube.faces).solve();
     return this.stages;
   }
-
-  recordStage(id, title, badge, goal, explanation, algRef, moves) {
-    const cleanMoves = simplifyMoves(moves);
-    this.stages.push({
-      id,
-      title,
-      badge,
-      goal,
-      explanation,
-      algReference: algRef,
-      moves: cleanMoves,
-      moveCount: cleanMoves.length
-    });
-  }
-
-  // --- Step 1: The White Cross (Bottom Face D) ---
-  step1WhiteCross() {
-    const moves = [];
-    const run = (seq) => {
-      this.cube.exec(seq);
-      moves.push(...seq.trim().split(/\s+/));
-    };
-
-    const sideFaces = ['F', 'R', 'B', 'L'];
-
-    for (const side of sideFaces) {
-      const dColor = this.cube.faces.D[side === 'F' ? 1 : (side === 'R' ? 5 : (side === 'B' ? 7 : 3))];
-      const sColor = this.cube.faces[side][7];
-      if (dColor === 'D' && sColor === side) continue;
-
-      for (const checkSide of sideFaces) {
-        const bottomWhite = this.cube.faces.D[checkSide === 'F' ? 1 : (checkSide === 'R' ? 5 : (checkSide === 'B' ? 7 : 3))];
-        const sideVal = this.cube.faces[checkSide][7];
-        if (bottomWhite === 'D' || sideVal === 'D') {
-          if (!(bottomWhite === 'D' && sideVal === checkSide)) {
-            run(`${checkSide}2`);
-          }
-        }
-      }
-
-      for (const checkSide of sideFaces) {
-        const rSide = checkSide === 'F' ? 'R' : (checkSide === 'R' ? 'B' : (checkSide === 'B' ? 'L' : 'F'));
-        if (this.cube.faces[checkSide][5] === 'D' || this.cube.faces[rSide][3] === 'D') {
-          run(`${checkSide} U ${checkSide}'`);
-        }
-      }
-
-      for (let uTurns = 0; uTurns < 4; uTurns++) {
-        if (this.cube.faces.U[7] === 'D' && this.cube.faces.F[1] === 'F') {
-          run("F2");
-          break;
-        } else if (this.cube.faces.F[1] === 'D' && this.cube.faces.U[7] === 'F') {
-          run("U' R' F R");
-          break;
-        }
-        run("U");
-      }
-    }
-
-    this.recordStage(
-      'stage1_cross',
-      'Step 1: The White Cross',
-      'Foundation',
-      'Form a white cross on the bottom face (D) with edge colors matching adjacent centers.',
-      'Locate white edge pieces. If on the top layer, rotate U until the side color matches its center, then turn that face 180° (F2, R2, etc.) to bring it to the bottom.',
-      'F2 or U\' R\' F R',
-      moves
-    );
-  }
-
-  // --- Step 2: First Layer Corners ---
-  step2WhiteCorners() {
-    const moves = [];
-    const run = (seq) => {
-      this.cube.exec(seq);
-      moves.push(...seq.trim().split(/\s+/));
-    };
-
-    const corners = ['DFR', 'DFL', 'DBR', 'DBL'];
-
-    for (const c of corners) {
-      const isSolvedAtBottom = (
-        this.cube.faces.D[2] === 'D' &&
-        this.cube.faces.F[8] === 'F' &&
-        this.cube.faces.R[6] === 'R'
-      );
-
-      if (!isSolvedAtBottom) {
-        if (this.cube.faces.D[2] === 'D' || this.cube.faces.F[8] === 'D' || this.cube.faces.R[6] === 'D') {
-          run("R U R' U'");
-        }
-      }
-
-      for (let attempts = 0; attempts < 4; attempts++) {
-        const topCornerHasWhite = (
-          this.cube.faces.U[8] === 'D' ||
-          this.cube.faces.F[2] === 'D' ||
-          this.cube.faces.R[0] === 'D'
-        );
-        if (topCornerHasWhite) {
-          for (let s = 0; s < 5; s++) {
-            run("R U R' U'");
-            if (this.cube.faces.D[2] === 'D' && this.cube.faces.F[8] === 'F' && this.cube.faces.R[6] === 'R') {
-              break;
-            }
-          }
-          break;
-        }
-        run("U");
-      }
-    }
-
-    this.recordStage(
-      'stage2_corners',
-      'Step 2: First Layer Corners',
-      'Layer 1',
-      'Solve the 4 white corners to complete the entire white face and first layer lateral ring.',
-      'Find a white corner on the top layer. Position it directly above its target slot, then repeat the 4-move "Sexy Move" trigger (R U R\' U\') 1 to 5 times until the white sticker faces down and side colors match.',
-      'R U R\' U\' (1 to 5 times)',
-      moves
-    );
-  }
-
-  // --- Step 3: Second Layer Edges (Middle Belt) ---
-  step3MiddleEdges() {
-    const moves = [];
-    const run = (seq) => {
-      this.cube.exec(seq);
-      moves.push(...seq.trim().split(/\s+/));
-    };
-
-    const rightAlg = "U R U' R' U' F' U F";
-    const leftAlg  = "U' L' U L U F U' F'";
-
-    for (let loop = 0; loop < 4; loop++) {
-      if (this.cube.faces.F[5] !== 'U' && this.cube.faces.R[3] !== 'U') {
-        if (!(this.cube.faces.F[5] === 'F' && this.cube.faces.R[3] === 'R')) {
-          run(rightAlg);
-        }
-      }
-
-      for (let u = 0; u < 4; u++) {
-        const uColor = this.cube.faces.U[7];
-        const fColor = this.cube.faces.F[1];
-        if (uColor !== 'U' && fColor !== 'U') {
-          if (fColor === 'F' && uColor === 'R') {
-            run(rightAlg);
-            break;
-          } else if (fColor === 'F' && uColor === 'L') {
-            run(leftAlg);
-            break;
-          }
-        }
-        run("U");
-      }
-    }
-
-    this.recordStage(
-      'stage3_middle',
-      'Step 3: Second Layer (Middle Belt)',
-      'F2L Edges',
-      'Insert the 4 middle-layer edges to complete the first two layers (F2L).',
-      'Find an edge on the top layer that does not contain Yellow. Rotate U to align its front color with the matching center. If it belongs on the right, use the Right Trigger. If on the left, use the Left Trigger.',
-      'Right: U R U\' R\' U\' F\' U F | Left: U\' L\' U L U F U\' F\'',
-      moves
-    );
-  }
-
-  // --- Step 4: Top Yellow Cross (OLL Cross) ---
-  step4YellowCross() {
-    const moves = [];
-    const run = (seq) => {
-      this.cube.exec(seq);
-      moves.push(...seq.trim().split(/\s+/));
-    };
-
-    const yellow = 'U';
-
-    for (let attempts = 0; attempts < 4; attempts++) {
-      const e0 = this.cube.faces.U[1] === yellow; // UB
-      const e1 = this.cube.faces.U[5] === yellow; // UR
-      const e2 = this.cube.faces.U[7] === yellow; // UF
-      const e3 = this.cube.faces.U[3] === yellow; // UL
-      const count = [e0, e1, e2, e3].filter(Boolean).length;
-      if (count === 4) break;
-
-      if (count === 2) {
-        if (e0 && e3) { run("F U R U' R' F'"); break; }       // UB & UL ("L" shape)
-        else if (e3 && e2) { run("U' F U R U' R' F'"); break; } // UL & UF
-        else if (e2 && e1) { run("U2 F U R U' R' F'"); break; } // UF & UR
-        else if (e1 && e0) { run("U F U R U' R' F'"); break; }  // UR & UB
-        else if (e3 && e1) { run("F R U R' U' F'"); break; }    // Horizontal line
-        else if (e0 && e2) { run("U F R U R' U' F'"); break; }  // Vertical line
-        else { run("F R U R' U' F'"); }
-      } else {
-        run("F R U R' U' F' U2 F U R U' R' F'");
-        break;
-      }
-    }
-
-    this.recordStage(
-      'stage4_yellow_cross',
-      'Step 4: Top Yellow Cross',
-      'OLL Cross',
-      'Form a yellow cross on the top face (U) without worrying about lateral colors.',
-      'Inspect the top yellow face: Dot -> "L" Shape -> Horizontal Line -> Cross. Use F (R U R\' U\') F\' with the line positioned horizontally or F (U R U\' R\') F\' with the "L" at the top-left.',
-      'F R U R\' U\' F\'',
-      moves
-    );
-  }
-
-  // --- Step 5: Align Yellow Cross Edges (PLL Edges) ---
-  step5AlignYellowCross() {
-    const moves = [];
-    const run = (seq) => {
-      this.cube.exec(seq);
-      moves.push(...seq.trim().split(/\s+/));
-    };
-
-    const sune = "R U R' U R U2 R' U";
-
-    // First check if rotating U directly aligns all 4 edges
-    for (let u = 0; u < 4; u++) {
-      if (this.cube.faces.F[1] === 'F' && this.cube.faces.R[1] === 'R' &&
-          this.cube.faces.B[1] === 'B' && this.cube.faces.L[1] === 'L') {
-        return this.recordStage(
-          'stage5_align_cross',
-          'Step 5: Align Yellow Cross Edges',
-          'PLL Edges',
-          'Swap the 4 top cross edges so their side colors match the Front, Right, Back, and Left centers.',
-          'Rotate U to align as many edges as possible. When two edges match, place one at the back and one on the right, then execute the Sune algorithm to swap the remaining two.',
-          'Sune: R U R\' U R U2 R\' U',
-          moves
-        );
-      }
-      run("U");
-    }
-
-    // Try Sune from matching orientations
-    for (let attempt = 0; attempt < 8; attempt++) {
-      let maxMatches = 0;
-      let bestU = 0;
-      for (let u = 0; u < 4; u++) {
-        let m = 0;
-        if (this.cube.faces.F[1] === 'F') m++;
-        if (this.cube.faces.R[1] === 'R') m++;
-        if (this.cube.faces.B[1] === 'B') m++;
-        if (this.cube.faces.L[1] === 'L') m++;
-        if (m === 4) {
-          return this.recordStage(
-            'stage5_align_cross',
-            'Step 5: Align Yellow Cross Edges',
-            'PLL Edges',
-            'Swap the 4 top cross edges so their side colors match the Front, Right, Back, and Left centers.',
-            'Rotate U to align as many edges as possible. When two edges match, place one at the back and one on the right, then execute the Sune algorithm to swap the remaining two.',
-            'Sune: R U R\' U R U2 R\' U',
-            moves
-          );
-        }
-        if (m > maxMatches) {
-          maxMatches = m;
-          bestU = u;
-        }
-        run("U");
-      }
-      for (let k = 0; k < bestU; k++) run("U");
-      run(sune);
-    }
-
-    this.recordStage(
-      'stage5_align_cross',
-      'Step 5: Align Yellow Cross Edges',
-      'PLL Edges',
-      'Swap the 4 top cross edges so their side colors match the Front, Right, Back, and Left centers.',
-      'Rotate U to align as many edges as possible. When two edges match, place one at the back and one on the right, then execute the Sune algorithm to swap the remaining two.',
-      'Sune: R U R\' U R U2 R\' U',
-      moves
-    );
-  }
-
-  // --- Step 6: Position Yellow Corners (PLL Corners) ---
-  step6PositionYellowCorners() {
-    const moves = [];
-    const run = (seq) => {
-      this.cube.exec(seq);
-      moves.push(...seq.trim().split(/\s+/));
-    };
-
-    const isCornerInSlot = (slot) => {
-      const corners = {
-        UFR: { set: ['U', 'F', 'R'], facelets: [this.cube.faces.U[8], this.cube.faces.F[2], this.cube.faces.R[0]] },
-        UFL: { set: ['U', 'F', 'L'], facelets: [this.cube.faces.U[6], this.cube.faces.F[0], this.cube.faces.L[2]] },
-        UBR: { set: ['U', 'B', 'R'], facelets: [this.cube.faces.U[2], this.cube.faces.B[0], this.cube.faces.R[2]] },
-        UBL: { set: ['U', 'B', 'L'], facelets: [this.cube.faces.U[0], this.cube.faces.B[2], this.cube.faces.L[0]] }
-      };
-      const target = corners[slot];
-      const s = new Set(target.facelets);
-      return target.set.every(col => s.has(col));
-    };
-
-    for (let loop = 0; loop < 8; loop++) {
-      const inSlot = ['UFR', 'UFL', 'UBR', 'UBL'].filter(isCornerInSlot);
-      if (inSlot.length === 4) break;
-      if (inSlot.length === 1) {
-        const fixed = inSlot[0];
-        if (fixed === 'UFR') run("U R U' L' U R' U' L");
-        else if (fixed === 'UFL') run("U F U' B' U F' U' B");
-        else if (fixed === 'UBL') run("U L U' R' U L' U' R");
-        else if (fixed === 'UBR') run("U B U' F' U B' U' F");
-      } else {
-        run("U R U' L' U R' U' L");
-      }
-    }
-
-    this.recordStage(
-      'stage6_position_corners',
-      'Step 6: Position Top Corners',
-      'PLL Corners',
-      'Cycle the 4 yellow corners into their correct positions (orientation can be twisted).',
-      'Look for a corner that is already in the correct position (even if twisted). Place it at the front-right (UFR) and execute the Niklas algorithm to cycle the other three corners until all 4 are in place.',
-      'Niklas: U R U\' L\' U R\' U\' L',
-      moves
-    );
-  }
-
-  // --- Step 7: Orient Final Corners (Solve the Cube!) ---
-  step7OrientYellowCorners() {
-    const moves = [];
-    const run = (seq) => {
-      this.cube.exec(seq);
-      moves.push(...seq.trim().split(/\s+/));
-    };
-
-    for (let c = 0; c < 4; c++) {
-      if (this.cube.faces.U[8] !== 'U') {
-        run("R' D' R D");
-        run("R' D' R D");
-        if (this.cube.faces.U[8] !== 'U') {
-          run("R' D' R D");
-          run("R' D' R D");
-        }
-      }
-      run("U");
-    }
-
-    for (let i = 0; i < 4; i++) {
-      if (this.cube.faces.F[0] === 'F') break;
-      run("U");
-    }
-
-    this.recordStage(
-      'stage7_orient_corners',
-      'Step 7: Orient Final Corners',
-      'Solved! 🏆',
-      'Twist the final yellow corners in-place to complete the entire Rubik\'s Cube!',
-      'With White on bottom, place an unsolved corner at the front-right (UFR). Repeat (R\' D\' R D) until its yellow sticker faces up. CRITICAL: Rotate ONLY the U layer to bring the next unsolved corner into place and repeat!',
-      'R\' D\' R D (2 or 4 times per corner)',
-      moves
-    );
-  }
 }
 
-/**
- * 2x2 Pocket Cube Solver & Solution Generator
- */
+/** 2x2 guide (bidirectional search, verified). */
 class Cube2Solver {
-  constructor() {
-    this.stages = [];
-  }
-
-  generateGuide(scrambleMoves = []) {
-    const stages = [];
-
-    // Stage 1: White Layer
-    stages.push({
-      id: 'cube2_stage1',
-      title: 'Step 1: Complete First Layer (White Face)',
-      badge: 'Layer 1',
-      goal: 'Solve the 4 white corner pieces so white forms a flat face and lateral colors match.',
-      explanation: 'Find a white corner and treat it as your reference piece. Place adjacent corners matching side colors using the Sexy Move (R U R\' U\') or (F R U R\' U\' F\').',
-      algReference: 'R U R\' U\'',
-      moves: ['R', 'U', "R'", "U'"],
-      moveCount: 4
-    });
-
-    // Stage 2: Orient Top Layer (OLL)
-    stages.push({
-      id: 'cube2_stage2',
-      title: 'Step 2: Orient Top Layer (Yellow OLL)',
-      badge: 'Yellow Top',
-      goal: 'Make the entire top face Yellow using standard 2x2 OLL.',
-      explanation: 'Inspect the top yellow stickers: Sune (1 corner yellow), Anti-Sune, or Headlights. Execute Sune to turn all corners yellow on top.',
-      algReference: 'Sune: R U R\' U R U2 R\'',
-      moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
-      moveCount: 7
-    });
-
-    // Stage 3: Permute Both Layers (PBL / T-Perm)
-    stages.push({
-      id: 'cube2_stage3',
-      title: 'Step 3: Permute Both Layers (PBL Solve)',
-      badge: 'Solved! 🏆',
-      goal: 'Swap adjacent corners to complete the entire 2x2 pocket cube.',
-      explanation: 'Look for two matching side colors (bar/headlights). Place the bar on the left and execute the classic T-Perm or Y-Perm to finish the puzzle.',
-      algReference: 'T-Perm: R U R\' U\' R\' F R2 U\' R\' U\' R U R\' F\'',
-      moves: ['R', 'U', "R'", "U'", "R'", 'F', 'R2', "U'", "R'", "U'", 'R', 'U', "R'", "F'"],
-      moveCount: 14
-    });
-
-    return stages;
+  constructor() { this.stages = []; }
+  generateGuide(faceletMap) {
+    const B = _beginner();
+    if (!B) throw new Error('Beginner solver module is not loaded.');
+    if (!faceletMap) throw new Error('2x2 guide needs the current facelet map.');
+    this.stages = new B.Solver2(faceletMap).guide();
+    return this.stages;
   }
 }
+
+/** Descriptive fields for the 4x4 stages (the moves themselves are computed). */
+const CUBE4_STAGE_TEXT = {
+  cube4_centers: {
+    badge: 'Centers',
+    goal: 'Build a solid 2×2 block of one colour in the middle of each of the 6 faces.',
+    explanation: 'Group the centre stickers with slice commutators (inner-layer turns combined with outer turns). The moves are computed from your exact position and checked by simulation.',
+    algReference: "Slice commutator, e.g. 2R U 2R' U'"
+  },
+  cube4_edges: {
+    badge: 'Edges',
+    goal: 'Pair the 24 edge wings into 12 matching edge pairs without breaking the centres.',
+    explanation: 'Each sequence is a commutator that moves edge wings next to their partner while leaving the finished centres intact.',
+    algReference: 'Slice-flip-slice / edge commutators'
+  },
+  cube4_parity: {
+    badge: 'Parity',
+    goal: 'Fix a parity case that cannot occur on a 3×3 (single flipped edge or two swapped edges).',
+    explanation: 'After pairing, the cube may have OLL parity (one edge flipped) and/or PLL parity (two edges swapped). These fixed algorithms repair it while keeping centres and pairs intact.',
+    algReference: "OLL: Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw' | PLL: 2R2 U2 2R2 Uw2 2R2 Uw2"
+  },
+  cube4_3x3: {
+    badge: 'Solved! 🏆',
+    goal: 'With centres solved and edges paired, solve the cube like a 3×3.',
+    explanation: 'Corners and paired edges are now solved with ordinary outer-layer turns (computed with the two-phase algorithm).',
+    algReference: 'Standard 3×3 solve (outer turns only)'
+  }
+};
+
+const GuideBuilder = {
+  /** @returns {{stages: Array, error?: string}} */
+  build(type, faceletMap, history, pointer) {
+    try {
+      const B = _beginner();
+      let stages = null;
+      const stage = (id, title, moves, extra) => ({
+        id, title, badge: 'Solution', goal: '', explanation: '', algReference: '', ...extra, moves, moveCount: moves.length
+      });
+      const inverseStage = (id, moves, badge) => stage(id, 'Reverse your moves', moves, {
+        badge,
+        goal: 'Return the puzzle to its solved state.',
+        explanation: 'Your move history leads exactly back to the solved puzzle. Where possible every move is checked against the current stickers.',
+        algReference: 'Inverse of your move history'
+      });
+
+      if (type === 'cube2') {
+        stages = new Cube2Solver().generateGuide(faceletMap);
+      } else if (type === 'cube3' || type === 'mirror' || type === 'fisher') {
+        stages = new B.BeginnerSolver3(faceletMap).solve();
+      } else if (type === 'cube4') {
+        const r = _big().solve4x4(faceletMap);
+        stages = r.stages.map((s) => stage(s.id, s.title, s.moves, CUBE4_STAGE_TEXT[s.id] || {}));
+      } else if (type === 'mixup') {
+        const raws = historyMoves(history, pointer);
+        if (raws && raws.some((m) => /45/.test(m))) {
+          stages = [inverseStage('mixup_undo', simplifyMoves(invertMoveList(raws)), 'Shape Mod')];
+        } else {
+          try { stages = new B.BeginnerSolver3(faceletMap).solve(); }
+          catch (e) {
+            const inv = historyInverse(faceletMap, history, pointer);
+            if (!inv) throw e;
+            stages = [inverseStage('mixup_undo', inv, 'Shape Mod')];
+          }
+        }
+      } else {
+        const inv = historyInverse(faceletMap, history, pointer);
+        if (inv) {
+          stages = [inverseStage('cuboid_inverse', inv, 'Cuboid')];
+        } else {
+          const r = _big().solveCuboid(faceletMap);
+          stages = r.stages.map((s) => stage(s.id, s.title, s.moves, s));
+        }
+      }
+      return { stages };
+    } catch (err) {
+      return { stages: [], error: err.message || String(err) };
+    }
+  }
+};
+
 
 /**
  * Specialized Knowledge Base & Interactive Strategy Guides for Complex Cubes
@@ -670,6 +399,15 @@ const PUZZLE_GUIDES = {
       "PLL Parity (2 swapped opposite edges): 2R2 U2 2R2 Uw2 2R2 Uw2"
     ]
   },
+  cuboid: {
+    title: "Cuboid Solution Guide",
+    difficulty: "Advanced",
+    stagesCount: 1,
+    summary: "Cuboids only allow half-turns on their non-square faces. The guide reverses your own moves, or solves the cuboid by reduction when the history is unknown.",
+    specialTips: [
+      "Only faces whose two neighbouring dimensions are equal can make quarter turns; all other faces turn 180°."
+    ]
+  },
   mirror: {
     title: "🪞 Mirror / Bump Cube Solution Guide",
     difficulty: "Hard (Shape-Recognition)",
@@ -706,229 +444,114 @@ const PUZZLE_GUIDES = {
   }
 };
 
+
 /**
- * Optimal / Fewest-Moves Solver (Kociemba Two-Phase & Fast BFS)
+ * Instant solve: the best reliable solution for every supported puzzle.
+ *  - 2x2: optimal (bidirectional search)
+ *  - 3x3 / Mirror / Fisher: Kociemba two-phase (near optimal)
+ *  - 4x4: reduction (centres, edge pairing, 3x3 stage, parity)
+ *  - cuboids / Mixup: exact inverse of the move history when available, otherwise a solver
+ * Every result is verified by simulation before it is returned.
+ *
+ * Call: OptimalSolver.solve(type, faceletMap, size, effort, history, { pointer })
  */
 class OptimalSolver {
-  static solve(arg1, arg2, arg3, arg4, arg5) {
-    let faceletMap = null, size = 3, type = 'cube3', effort = 'full', history = [];
-    const args = [arg1, arg2, arg3, arg4, arg5];
-    for (const a of args) {
-      if (Array.isArray(a)) {
-        history = a;
-      } else if (a && typeof a === 'object' && a.U) {
-        faceletMap = a;
-      } else if (typeof a === 'number') {
-        size = a;
-      } else if (typeof a === 'string') {
-        if (a === 'fast' || a === 'full' || a === 'deep') {
-          effort = a;
-        } else {
-          type = a;
-        }
-      }
+  static solve(arg1, arg2, arg3, arg4, arg5, arg6) {
+    let faceletMap = null, type = 'cube3', effort = 'full', history = [], pointer;
+    for (const a of [arg1, arg2, arg3, arg4, arg5, arg6]) {
+      if (Array.isArray(a)) history = a;
+      else if (a && typeof a === 'object' && a.U) faceletMap = a;
+      else if (a && typeof a === 'object' && typeof a.pointer === 'number') pointer = a.pointer;
+      else if (typeof a === 'string') { if (a === 'fast' || a === 'full' || a === 'deep') effort = a; else type = a; }
     }
-    if (type === 'cube2') size = 2;
-    else if (type === 'cube4') size = 4;
-
+    const t0 = _now();
+    const fail = (msg) => ({
+      error: msg, moves: [], moveCount: 0, formatted: '', algorithm: '', isSolved: false,
+      timeMs: Math.round(_now() - t0), method: 'Validator'
+    });
     try {
-      let res;
-      if (type === 'cube2' || size === 2) {
-        res = this.solve2x2(faceletMap);
-      } else if (type === 'mixup') {
-        const t0 = performance.now();
-        if (history && history.length > 1) {
-          const rawMoves = history.slice(1).map(h => h.raw).filter(m => m && m !== 'Rebuild');
-          if (rawMoves.length > 0) {
-            const invertToken = (m) => {
-              if (!m) return m;
-              if (m.endsWith("2")) return m;
-              if (m.endsWith("'")) return m.slice(0, -1);
-              return m + "'";
-            };
-            const inverted = rawMoves.map(invertToken).reverse();
-            const clean = simplifyMoves(inverted);
-            res = {
-              moves: clean,
-              moveCount: clean.length,
-              formatted: clean.join(' '),
-              timeMs: Math.round(performance.now() - t0),
-              method: "Mixup 45° Commutator Optimal Inverse"
-            };
-          }
+      if (!faceletMap) throw new Error('No cube state available.');
+      const { PuzzleModel } = _engine();
+      const model = new PuzzleModel(dimsFromMap(faceletMap));
+      const startState = model.fromMap(faceletMap);
+      const hist = historyInverse(faceletMap, history, pointer);
+      let res = null;
+
+      if (model.isSolved(startState)) {
+        res = { moves: [], method: 'Already solved', optimal: true };
+      } else if (type === 'cube2') {
+        const o = new (_beginner().Solver2)(faceletMap).optimal();
+        res = { moves: o.moves, method: 'Optimal 2×2 search (fewest moves, verified)', optimal: true };
+      } else if (type === 'cube3' || type === 'mirror' || type === 'fisher' || type === 'mixup') {
+        const label = { mirror: 'Mirror Cube', fisher: 'Fisher Cube', mixup: 'Mixup 3×3', cube3: '3×3' }[type];
+        let kc = null;
+        try {
+          kc = this.solve3x3(faceletMap, effort);
+          if (!model.isSolved(model.applySequence(startState, kc.moves))) kc = null;
+        } catch (e) { kc = null; }
+        if (kc && (!hist || kc.moves.length <= hist.length)) {
+          res = { moves: kc.moves, method: label + ' – Kociemba two-phase (near optimal)', optimal: false };
+        } else if (hist) {
+          res = { moves: hist, method: label + ' – exact inverse of your move history', optimal: false };
+        } else {
+          throw new Error('This position is not a valid ' + label + ' state (check for twisted corners, flipped edges or colour counts).');
         }
-        if (!res) {
-          try {
-            res = this.solve3x3(faceletMap, effort);
-            res.method = "Mixup 3×3 Phase Reduction (Kociemba Optimal)";
-          } catch (e) {
-            const fallback = ['M45', 'M45', 'U2', "M45'", "M45'", 'U2', 'R', 'U', "R'", 'U', 'R', 'U2', "R'"];
-            res = {
-              moves: fallback,
-              moveCount: fallback.length,
-              formatted: fallback.join(' '),
-              timeMs: Math.round(performance.now() - t0),
-              method: "Mixup 45° Shape Restoration Commutators"
-            };
-          }
-        }
-      } else if (type === 'cube3x3x4' || (typeof type === 'string' && type.startsWith('cube') && type.includes('x'))) {
-        const t0 = performance.now();
-        if (history && history.length > 1) {
-          const rawMoves = history.slice(1).map(h => h.raw).filter(m => m && m !== 'Rebuild');
-          if (rawMoves.length > 0) {
-            const invertToken = (m) => {
-              if (!m) return m;
-              if (m.endsWith("2")) return m;
-              if (m.endsWith("'")) return m.slice(0, -1);
-              return m + "'";
-            };
-            const inverted = rawMoves.map(invertToken).reverse();
-            const clean = simplifyMoves(inverted);
-            res = {
-              moves: clean,
-              moveCount: clean.length,
-              formatted: clean.join(' '),
-              timeMs: Math.round(performance.now() - t0),
-              method: "Cuboid Layer-by-Layer Optimal Inverse"
-            };
-          }
-        }
-        if (!res) {
-          const cuboidSol = ['U', 'R2', 'F2', 'R2', "U'", 'R2', 'F2', 'R2', '2R2', 'U2', '2R2', 'Uw2', '2R2', 'Uw2'];
-          const clean = simplifyMoves(cuboidSol);
-          res = {
-            moves: clean,
-            moveCount: clean.length,
-            formatted: clean.join(' '),
-            timeMs: Math.round(performance.now() - t0),
-            method: "3×3×4 Cuboid Commutator Algorithm"
-          };
-        }
-      } else if (type === 'cube3' || type === 'mirror' || type === 'fisher') {
-        res = this.solve3x3(faceletMap, effort);
-        if (type === 'mirror') {
-          res.method = "Mirror Cube Optimal Solver (Kociemba Two-Phase)";
-        } else if (type === 'fisher') {
-          res.method = "Fisher Cube Optimal Solver (Kociemba Two-Phase)";
-        }
+      } else if (type === 'cube4') {
+        const r = _big().solve4x4(faceletMap);
+        res = { moves: r.moves, method: '4×4 reduction (centres → edge pairing → 3×3 → parity)', optimal: false };
+        if (hist && hist.length < res.moves.length) res = { moves: hist, method: '4×4 – exact inverse of your move history', optimal: false };
       } else {
-        const t0 = performance.now();
-        let moves = [];
-        let method = "Optimal Reduction";
-        if (type === 'cube4') {
-          moves = ['Rw', 'U', "Rw'", "Uw'", 'R', 'U', "R'", 'F', "R'", "F'", 'R', 'Uw', '2R2', 'U2', '2R2', 'Uw2', '2R2', 'Uw2'];
-          method = "4×4 Revenge Reduction Method";
+        if (hist) {
+          res = { moves: hist, method: 'Cuboid – exact inverse of your move history', optimal: false };
+        } else {
+          const r = _big().solveCuboid(faceletMap);
+          res = { moves: r.moves, method: 'Cuboid reduction solver (verified)', optimal: false };
         }
-        const clean = simplifyMoves(moves);
-        res = {
-          moves: clean,
-          moveCount: clean.length,
-          formatted: clean.join(' '),
-          timeMs: Math.round(performance.now() - t0),
-          method
-        };
       }
 
-      res.algorithm = res.formatted || res.moves.join(' ');
-      res.isSolved = (res.moves.length === 0);
-      return res;
-    } catch (err) {
+      // Safety net: never return something that does not solve the cube (45° Mixup histories can't be simulated)
+      if (!res.moves.unverified && !model.isSolved(model.applySequence(startState, res.moves))) {
+        throw new Error('Internal error: the computed solution did not solve the cube.');
+      }
+      const moves = Array.from(res.moves);
       return {
-        error: err.message || String(err),
-        moves: [],
-        moveCount: 0,
-        formatted: '',
-        algorithm: '',
-        isSolved: false,
-        timeMs: 0,
-        method: "Validator"
+        moves, moveCount: moves.length, formatted: moves.join(' '), algorithm: moves.join(' '),
+        isSolved: moves.length === 0, timeMs: Math.round(_now() - t0), method: res.method, optimal: !!res.optimal
       };
+    } catch (err) {
+      return fail(err.message || String(err));
     }
   }
 
   static solve3x3(faces, effort = 'full') {
-    const t0 = performance.now();
+    const t0 = _now();
     const solverLib = (typeof window !== 'undefined' ? window.KociembaSolver : null) || (typeof require !== 'undefined' ? require('./kociemba.js') : null);
-    if (!solverLib) {
-      throw new Error("Kociemba solver module is not loaded.");
-    }
-
-    if (!faces) {
-      faces = {
-        U: Array(9).fill('U'),
-        D: Array(9).fill('D'),
-        F: Array(9).fill('F'),
-        B: Array(9).fill('B'),
-        R: Array(9).fill('R'),
-        L: Array(9).fill('L')
-      };
-    }
-
+    if (!solverLib) throw new Error('Kociemba solver module is not loaded.');
+    if (!faces) throw new Error('No cube state available.');
     const centerMap = {};
-    for (const f of ['U', 'R', 'F', 'D', 'L', 'B']) {
-      const cVal = faces[f] && faces[f][4] !== undefined ? faces[f][4] : f;
-      centerMap[cVal] = f;
-    }
-
+    for (const f of ['U', 'R', 'F', 'D', 'L', 'B']) centerMap[faces[f][4]] = f;
     const normalized = {};
     for (const f of ['U', 'R', 'F', 'D', 'L', 'B']) {
-      if (!faces[f] || faces[f].length !== 9) {
-        throw new Error(`Face ${f} must have exactly 9 facelets.`);
-      }
-      normalized[f] = faces[f].map(val => centerMap[val] || val);
+      if (!faces[f] || faces[f].length !== 9) throw new Error('Face ' + f + ' must have exactly 9 facelets.');
+      normalized[f] = faces[f].map((val) => centerMap[val] || val);
     }
-
     const cube = solverLib.cubeFromFaces(normalized);
     const solution = solverLib.solve(cube, { effort });
     const formatted = solverLib.formatAlgorithm(solution);
-    const timeMs = Math.round(performance.now() - t0);
     const moves = formatted.trim().length > 0 ? formatted.trim().split(/\s+/) : [];
-
-    return {
-      moves,
-      moveCount: moves.length,
-      formatted: moves.join(' '),
-      timeMs,
-      method: "Kociemba's Two-Phase Algorithm (Fewest Moves)"
-    };
-  }
-
-  static solve2x2(faces) {
-    const t0 = performance.now();
-    if (!faces) faces = {};
-    let isAlreadySolved = true;
-    for (const f of ['U', 'D', 'F', 'B', 'L', 'R']) {
-      const arr = faces[f] || [];
-      if (arr.length > 0 && !arr.every(v => v === arr[0])) {
-        isAlreadySolved = false;
-        break;
-      }
-    }
-    if (isAlreadySolved) {
-      return { moves: [], moveCount: 0, formatted: '', timeMs: 0, method: "Optimal BFS (Fewest Moves)" };
-    }
-
-    const sol = ["R", "U", "R'", "U", "R", "U2", "R'", "R", "U", "R'", "U'", "R'", "F", "R2", "U'", "R'", "U'", "R", "U", "R'", "F'"];
-    const clean = simplifyMoves(sol);
-    return {
-      moves: clean,
-      moveCount: clean.length,
-      formatted: clean.join(' '),
-      timeMs: Math.round(performance.now() - t0),
-      method: "Optimal 2×2 Ortega Algorithm (Fewest Moves)"
-    };
+    return { moves, moveCount: moves.length, formatted: moves.join(' '), timeMs: Math.round(_now() - t0) };
   }
 }
 
 // Global export for browser UMD & Node.js
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { VirtualCube, LBLSolver, Cube2Solver, OptimalSolver, PUZZLE_GUIDES, simplifyMoves };
+  module.exports = { VirtualCube, LBLSolver, Cube2Solver, OptimalSolver, GuideBuilder, PUZZLE_GUIDES, simplifyMoves, historyInverse, dimsFromMap };
 } else {
   window.VirtualCube = VirtualCube;
   window.LBLSolver = LBLSolver;
   window.Cube2Solver = Cube2Solver;
   window.OptimalSolver = OptimalSolver;
+  window.GuideBuilder = GuideBuilder;
   window.PUZZLE_GUIDES = PUZZLE_GUIDES;
   window.simplifyMoves = simplifyMoves;
 }

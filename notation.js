@@ -185,6 +185,14 @@ class NotationEngine {
     };
   }
 
+  /**
+   * Convenience method: parses a single move token string.
+   * Returns the parsed move object or null if invalid.
+   */
+  parseMove(token) {
+    return this.parseToken(token);
+  }
+
   invertToken(token) {
     if (!token) return '';
     if (token.endsWith("'")) {

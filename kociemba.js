@@ -1647,7 +1647,7 @@ function prepare() {
 function solve(cube, options = {}) {
 	const effort = options.effort ?? "full";
 	if (!Object.hasOwn(NODE_BUDGET, effort)) throw new TypeError(`Unknown effort ${JSON.stringify(effort)}. Use "fast" or "full".`);
-	return search(stateOf(cube), NODE_BUDGET[effort]);
+	return search(stateOf(cube), typeof options.nodeBudget === "number" ? options.nodeBudget : NODE_BUDGET[effort]);
 }
 //#endregion
 

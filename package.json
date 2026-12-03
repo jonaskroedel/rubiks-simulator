@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node -c notation.js && node -c cube.js && node -c app.js && node -c server.js"
+    "test": "node -c notation.js && node -c cube.js && node -c app.js && node -c server.js && node tests/engine.test.js && node tests/e2e.test.js",
+    "test:full": "npm test && node tests/beginner.test.js 100 && node tests/cube4.test.js 10 && node tests/cuboid.test.js 3,4,3 30"
   },
   "keywords": [
     "rubiks-cube",

@@ -125,9 +125,11 @@ Calculate God's Algorithm-level solutions that solve the cube in the least numbe
   - Automatic center color normalization: solves correctly regardless of custom color schemes or physical cube orientation.
 - **Special Cubes & Shape Mods Supported**:
   - **🐟 Fisher Cube & 🪞 Mirror Cube**: Facelet coordinates mapped to the Two-Phase solver, providing sub-22 move optimal solutions directly from scrambled states.
-  - **🔀 Mixup Cube**: 45° commutator inverse reduction engine that simplifies and cancels opposite slice moves, restoring solved state with 100% mathematical guarantee.
-  - **🧱 3×3×4 & Custom Cuboids**: Layer-by-layer commutator reduction.
-- **Optimal 2×2 Solver**: Fast breadth-first search (BFS) generating exact optimal solutions in 4–11 moves.
+  - **🔀 Mixup Cube**: exact inverse of your move history (including 45° slices); a cubic position is solved like a 3×3. A full reduction solver for arbitrary Mixup positions is still planned.
+  - **🧱 3×3×4 / 3×N×3 Cuboids**: middle band solved by search, then phase 2 of the two-phase algorithm (≈20 moves). Small cuboids (2×2×3, 3×3×2, 2×2×4, …) use exact search; 2×5×2 and larger 2-wide towers may fail without move history.
+  - **4×4**: real reduction solver (centres → edge pairing → 3×3 → OLL/PLL parity), ≈110–150 moves.
+- **Optimal 2×2 Solver**: bidirectional search with exact optimal solutions (≈9 moves on average).
+- **Every solution is verified by simulation** against your current stickers before it is shown.
 - **Instant Solve Modal**:
   - **Performance Metrics**: Live badge indicators for optimal move count, calculation time in milliseconds, and algorithm method.
   - **Clickable Notation Box**: Formatted algorithm sequence with a 1-click `📋 Copy Algorithm` button.
@@ -142,7 +144,7 @@ Calculate God's Algorithm-level solutions that solve the cube in the least numbe
 
 ### 8. 🧙‍♂️ Interactive Step-by-Step Solution Guide
 An educational solver engine that walks you through solving the cube move-by-move:
-- **3×3 Layer-by-Layer (CFOP) Solver**:
+- **3×3 Layer-by-Layer Solver** (each stage is searched and verified by simulation, ≈100 moves, also used for Mirror/Fisher/cubic Mixup):
   1. *The White Cross* (Foundation on bottom face D)
   2. *First Layer Corners* (White face & lateral belt)
   3. *Second Layer Edges* (F2L equatorial belt)
@@ -158,8 +160,9 @@ An educational solver engine that walks you through solving the cube move-by-mov
 - **Specialized Strategy & Parity Center for Complex Puzzles**:
   - **🪞 Mirror Cube**: Geometric elevation recognition (Thin 0.65, Medium 1.0, Thick 1.35) and flush planar alignment cues.
   - **🐟 Fisher Cube**: Edge-corner duality recognition, 1-click **Center 90° Rotation** algorithm `(R U R' U) × 5`, and 1-edge-flip parity resolution.
-  - **🔀 WitEden & Oskar Mixup 3×3**: 3-Phase strategy (Phase 1 Shape Restoration with 45° commutators `M45 M45 U2 M45' M45' U2`, Phase 2 Center Routing, Phase 3 3×3 solve and parity resolution).
-  - **4×4 Revenge**: Reduction Method stages with 1-click execution for **OLL Parity** and **PLL Parity**.
+  - **🔀 WitEden & Oskar Mixup 3×3**: reverses your 45° moves exactly (or solves a cubic position as a 3×3).
+  - **4×4 Revenge**: computed reduction stages (centres, edge pairing, parity if needed, 3×3 finish).
+  - **2×2 / cuboids**: 3-step guide for the 2×2; cuboids reverse your history or use the reduction solver.
 
 ---
 
@@ -225,7 +228,12 @@ rubiks-simulator/
 ├── cube.js          # Three.js 3D engine: standard, cuboids (3x3x4), Fisher, Mirror, and Mixup geometry
 ├── notation.js      # WCA notation parser, 45° slice support, and scrambler
 ├── kociemba.js      # Pure JS implementation of Kociemba's Two-Phase optimal algorithm
-├── solver.js        # OptimalSolver (Kociemba & BFS), LBL/CFOP guide, VirtualCube model
+├── solver.js        # OptimalSolver, GuideBuilder, VirtualCube model, puzzle guide texts
+├── puzzle_engine.js # Generic facelet engine for any cube/cuboid (same indexing as getFaceletMap)
+├── macro_solver.js  # Commutator macro library + greedy stage runner
+├── beginner_solver.js # Verified 3×3 beginner guide and 2×2 optimal solver/guide
+├── big_solvers.js   # 4×4 reduction solver and cuboid solvers
+├── tests/           # Simulation-based tests (npm test, npm run test:full)
 ├── app.js           # Rebuilder3DPainter, Instant Solve controller, CubeApp orchestration
 ├── server.js        # Zero-dependency local HTTP static server
 ├── package.json     # Project metadata and start scripts

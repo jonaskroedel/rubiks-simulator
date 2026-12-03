@@ -1013,7 +1013,7 @@ class RubiksCube3D {
 
   resolveMove(move) {
     const orientation = this.getCurrentOrientation();
-    const mult = move.multiplier || 1;
+    let mult = move.multiplier || 1;
 
     // Whole Cube Rotations (x, y, z)
     if (move.isRotation) {

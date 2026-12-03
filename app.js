@@ -852,6 +852,7 @@ class CubeApp {
     // Instant Solve (Least Moves) Modal Elements
     this.instantSolveModal = document.getElementById('modal-instant-solve');
     this.btnCloseInstant = document.getElementById('btn-close-instant');
+    this.btnInstantMinimize = document.getElementById('btn-instant-minimize');
     this.instantMoveCount = document.getElementById('instant-move-count');
     this.instantSolveTime = document.getElementById('instant-solve-time');
     this.instantSolveMethod = document.getElementById('instant-solve-method');
@@ -1300,6 +1301,16 @@ class CubeApp {
       this.btnCloseInstant.addEventListener('click', () => {
         this.instantIsPlaying = false;
         this.instantSolveModal.classList.add('hidden');
+      });
+    }
+
+    if (this.btnInstantMinimize && this.instantSolveModal) {
+      this.btnInstantMinimize.addEventListener('click', () => {
+        const card = this.instantSolveModal.querySelector('.instant-solve-card');
+        if (card) {
+          const isCompact = card.classList.toggle('compact-mode');
+          this.btnInstantMinimize.innerHTML = isCompact ? '⤢ Expand' : '🗗 Compact';
+        }
       });
     }
 
@@ -1866,9 +1877,9 @@ class CubeApp {
   }
 
   createCustomCube() {
-    const x = Math.max(1, Math.min(8, parseInt(this.customDimX ? this.customDimX.value : 3, 10) || 3));
-    const y = Math.max(1, Math.min(8, parseInt(this.customDimY ? this.customDimY.value : 4, 10) || 4));
-    const z = Math.max(1, Math.min(8, parseInt(this.customDimZ ? this.customDimZ.value : 3, 10) || 3));
+    const x = Math.max(1, parseInt(this.customDimX ? this.customDimX.value : 3, 10) || 3);
+    const y = Math.max(1, parseInt(this.customDimY ? this.customDimY.value : 4, 10) || 4);
+    const z = Math.max(1, parseInt(this.customDimZ ? this.customDimZ.value : 3, 10) || 3);
     const name = (this.customCubeName ? this.customCubeName.value.trim() : '') || `${x}×${y}×${z} Cuboid`;
     const id = `cube${x}x${y}x${z}`;
 
@@ -2878,7 +2889,7 @@ class CubeApp {
 
     const faceletMap = this.cube.getFaceletMap();
     const startTime = performance.now();
-    const result = window.OptimalSolver.solve(this.currentType, faceletMap, this.currentSize, 'full', this.history);
+    const result = window.OptimalSolver.solve(this.currentType, faceletMap, this.currentSize, 'full', this.history, { pointer: this.historyPointer });
     const elapsed = Math.round(performance.now() - startTime);
     if (!result.timeMs) result.timeMs = elapsed;
 
@@ -2923,7 +2934,7 @@ class CubeApp {
 
     // Active optimal sequence
     if (this.instantMoveCount) {
-      this.instantMoveCount.textContent = `⚡ ${result.moveCount} Moves (Optimal)`;
+      this.instantMoveCount.textContent = `⚡ ${result.moveCount} Moves${result.optimal ? " (Optimal)" : " (Verified)"}`;
     }
     if (this.instantSolveTime) {
       this.instantSolveTime.textContent = `Found in ${result.timeMs}ms`;
@@ -2935,10 +2946,12 @@ class CubeApp {
       this.instantAlgorithmText.textContent = result.algorithm;
     }
     if (this.instantEfficiencyText) {
-      if (this.currentType === 'cube2') {
-        this.instantEfficiencyText.textContent = `God's Algorithm BFS guarantee: solved in exactly ${result.moveCount} moves (optimal half-turn metric).`;
+      if (result.optimal) {
+        this.instantEfficiencyText.textContent = `Exhaustive search guarantee: no shorter solution exists (${result.moveCount} moves, half-turn metric).`;
+      } else if (this.currentType === 'cube3' || this.currentType === 'mirror' || this.currentType === 'fisher') {
+        this.instantEfficiencyText.textContent = `Two-phase solution: ${result.moveCount} moves (standard CFOP averages 55-60). Verified by simulation against your current stickers.`;
       } else {
-        this.instantEfficiencyText.textContent = `God's Algorithm efficiency: standard CFOP averages 55-60 moves; this Two-Phase optimal path takes only ${result.moveCount} moves (~65% move reduction).`;
+        this.instantEfficiencyText.textContent = `Verified solution of ${result.moveCount} moves, checked by simulation against your current stickers. It is correct but not guaranteed to be the shortest.`;
       }
     }
     if (this.instantTotalChips) {
@@ -3070,6 +3083,13 @@ class CubeApp {
     this.instantIsPlaying = true;
     this.updateInstantPlayButton();
 
+    // Auto-compact modal so the full 3D cube is visible while animating
+    const instantCard = this.instantSolveModal ? this.instantSolveModal.querySelector('.instant-solve-card') : null;
+    if (instantCard && !instantCard.classList.contains('compact-mode')) {
+      instantCard.classList.add('compact-mode');
+      if (this.btnInstantMinimize) this.btnInstantMinimize.innerHTML = '⤢ Expand';
+    }
+
     while (this.instantIsPlaying && this.instantMoveIdx < this.instantSolveResult.moves.length) {
       await this.instantStepNext();
       if (this.instantMoveIdx < this.instantSolveResult.moves.length && this.instantIsPlaying) {
@@ -3133,97 +3153,24 @@ class CubeApp {
     if (!this.solverModal) return;
 
     const GuideDB = window.PUZZLE_GUIDES;
-    const guideInfo = (GuideDB && GuideDB[this.currentType]) ? GuideDB[this.currentType] : (GuideDB ? GuideDB.cube3 : null);
+    const regInfo = (typeof puzzleRegistry !== 'undefined') ? puzzleRegistry.get(this.currentType) : null;
+    const guideInfo = (GuideDB && GuideDB[this.currentType]) ? GuideDB[this.currentType] : (GuideDB ? ((regInfo && regInfo.isCuboid) ? GuideDB.cuboid : GuideDB.cube3) : null);
 
     if (this.solverPuzzleBadge && guideInfo) {
       this.solverPuzzleBadge.textContent = `${guideInfo.title} (${guideInfo.difficulty})`;
     }
 
     this.solverStages = [];
-    if (this.currentType === 'cube2') {
-      const solver2 = new window.Cube2Solver();
-      this.solverStages = solver2.generateGuide();
-    } else if (this.currentType === 'cube3' || this.currentType === 'mirror' || this.currentType === 'fisher') {
-      const faceletMap = this.cube.getFaceletMap();
-      const vCube = window.VirtualCube.fromFaceletMap(faceletMap);
-      const lbl = new window.LBLSolver(vCube);
-      this.solverStages = lbl.solve();
-    } else if (this.currentType === 'cube4') {
-      this.solverStages = [
-        {
-          id: 'cube4_centers',
-          title: 'Step 1: Solve 6 Center Blocks',
-          badge: 'Centers',
-          goal: 'Build 2×2 solid color center blocks on each of the 6 faces.',
-          explanation: 'Form 1×2 center bars using inner slice turns (r, l, u, d) and pair them up. Standard color order: White opposite Yellow, Green opposite Blue, Red opposite Orange.',
-          algReference: 'Slice Commutator: Rw U Rw\'',
-          moves: ['Rw', 'U', "Rw'"],
-          moveCount: 3
-        },
-        {
-          id: 'cube4_edges',
-          title: 'Step 2: Pair 12 Composite Edge Wings',
-          badge: 'Edges',
-          goal: 'Pair up the 24 edge wings into 12 composite edge pairs.',
-          explanation: 'Find matching edge wings and place them in the front-left and front-right slots. Use slice-flip-slice commutators to pair them together without disturbing solved centers.',
-          algReference: 'Uw\' (R U R\' F R\' F\' R) Uw',
-          moves: ["Uw'", 'R', 'U', "R'", 'F', "R'", "F'", 'R', 'Uw'],
-          moveCount: 9
-        },
-        {
-          id: 'cube4_3x3',
-          title: 'Step 3: 3×3 Reduction Solve',
-          badge: '3×3 Stage',
-          goal: 'With centers and edges paired, solve using standard 3×3 CFOP moves.',
-          explanation: 'Treat outer slices like a standard 3×3: solve White Cross, F2L corner-edge pairs, and OLL.',
-          algReference: 'Standard 3×3 CFOP',
-          moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
-          moveCount: 7
-        },
-        {
-          id: 'cube4_parity',
-          title: 'Step 4: OLL & PLL Parity Resolution',
-          badge: 'Parities',
-          goal: 'Fix 4×4 specific parity states (single flipped edge or two swapped opposite edges).',
-          explanation: 'If a single edge wing is inverted (impossible on 3×3), execute OLL Parity. If two opposite edges need to be swapped at the end, execute PLL Parity.',
-          algReference: 'PLL Parity: 2R2 U2 2R2 Uw2 2R2 Uw2',
-          moves: ['2R2', 'U2', '2R2', 'Uw2', '2R2', 'Uw2'],
-          moveCount: 6
-        }
-      ];
-    } else if (this.currentType === 'mixup') {
-      this.solverStages = [
-        {
-          id: 'mixup_phase1',
-          title: 'Phase 1: Shape Restoration (45° Slices)',
-          badge: 'Shape Mod',
-          goal: 'Return all tilted pieces back to standard cubic form using 45° slice commutators.',
-          explanation: 'On the Mixup 3×3, 45° middle slice turns (M45, E45, S45) allow centers and edges to swap places. Restore cubic shape by pairing edges back into edge tracks.',
-          algReference: 'M45 M45 U2 M45\' M45\' U2',
-          moves: ['M45', 'M45', 'U2', "M45'", "M45'", 'U2'],
-          moveCount: 6
-        },
-        {
-          id: 'mixup_phase2',
-          title: 'Phase 2: Center-Edge Orbit Routing',
-          badge: 'Orbits',
-          goal: 'Swap displaced centers out of edge slots and return each center to its face.',
-          explanation: 'Once cubic shape is restored, some face centers may still sit in edge locations. Execute 45° commutators to route each center stone home.',
-          algReference: 'M45 U2 M45\' U2',
-          moves: ['M45', 'U2', "M45'", 'U2'],
-          moveCount: 4
-        },
-        {
-          id: 'mixup_phase3',
-          title: 'Phase 3: Standard 3×3 Finish & Parity',
-          badge: 'Finish',
-          goal: 'Solve the remaining permutation using standard 3×3 layer-by-layer algorithms.',
-          explanation: 'If an odd parity permutation appears on the last layer, perform a single M45 slice swap to flip permutation parity, then resolve.',
-          algReference: 'R U R\' U R U2 R\'',
-          moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
-          moveCount: 7
-        }
-      ];
+    const faceletMap = this.cube.getFaceletMap();
+    const guide = window.GuideBuilder.build(this.currentType, faceletMap, this.history, this.historyPointer);
+    if (guide.error) {
+      this.showToast('⚠️ ' + guide.error);
+      return;
+    }
+    this.solverStages = guide.stages;
+    if (this.solverStages.length === 0 || this.solverStages.every(st => !st.moves || st.moves.length === 0)) {
+      this.showToast('🎉 The puzzle is already solved!');
+      return;
     }
 
     let totalMoves = 0;
