@@ -209,7 +209,11 @@ const _mixup = () => (_isNode
   ? { Model: require('./mixup_model.js').MixupModel, Solver: require('./mixup_solver.js') }
   : { Model: window.MixupModel, Solver: window.MixupSolver });
 /** Real Mixup solve (reduction to a true 3x3) from the exact piece state; returns {stages, moves} or throws. */
-function solveMixupPieces(pieces) {
+function solveMixupPieces(pieces, precomputed) {
+  if (precomputed) { // result computed in the Web Worker
+    if (precomputed.ok === false) throw new Error(precomputed.error || 'Mixup solve failed.');
+    return precomputed.result || precomputed;
+  }
   const { Model, Solver } = _mixup();
   if (!Model || !Solver) throw new Error('Mixup solver module is not loaded.');
   const model = Model.fromPieces(pieces);
@@ -343,7 +347,7 @@ const GuideBuilder = {
         const r = _big().solve4x4(faceletMap);
         stages = r.stages.map((s) => stage(s.id, s.title, s.moves, CUBE4_STAGE_TEXT[s.id] || {}));
       } else if (type === 'mixup' && extra && extra.pieces) {
-        const r = solveMixupPieces(extra.pieces);
+        const r = solveMixupPieces(extra.pieces, extra.precomputed);
         const TEXT = {
           mixup_shape: { badge: 'Shape', goal: 'Get every piece back into a slot of its own kind (centres on centre slots, edges on edge slots).', explanation: 'Tilted 45° slices are straightened and displaced centres/edges are moved back with slice and face turns.', algReference: '45° slice turns + face turns' },
           mixup_centres: { badge: 'Centres', goal: 'Put the six centres into the standard 3×3 frame.', explanation: 'A centre that sits in the wrong place swaps roles with an edge through a 45° slice turn, then goes back into its own slot.', algReference: "M45 U2 M45 (centre/edge role swap)" },
@@ -478,11 +482,11 @@ const PUZZLE_GUIDES = {
  */
 class OptimalSolver {
   static solve(arg1, arg2, arg3, arg4, arg5, arg6) {
-    let faceletMap = null, type = 'cube3', effort = 'full', history = [], pointer, pieces = null;
+    let faceletMap = null, type = 'cube3', effort = 'full', history = [], pointer, pieces = null, precomputed = null;
     for (const a of [arg1, arg2, arg3, arg4, arg5, arg6]) {
       if (Array.isArray(a)) history = a;
       else if (a && typeof a === 'object' && a.U) faceletMap = a;
-      else if (a && typeof a === 'object' && (typeof a.pointer === 'number' || a.pieces)) { if (typeof a.pointer === 'number') pointer = a.pointer; if (a.pieces) pieces = a.pieces; }
+      else if (a && typeof a === 'object' && (typeof a.pointer === 'number' || a.pieces)) { if (typeof a.pointer === 'number') pointer = a.pointer; if (a.pieces) pieces = a.pieces; if (a.precomputed) precomputed = a.precomputed; }
       else if (typeof a === 'string') { if (a === 'fast' || a === 'full' || a === 'deep') effort = a; else type = a; }
     }
     const t0 = _now();
@@ -495,7 +499,7 @@ class OptimalSolver {
       // Mixup: the real reduction solver works on the exact piece state (45° slices included)
       if (type === 'mixup' && pieces) {
         try {
-          const r = solveMixupPieces(pieces);
+          const r = solveMixupPieces(pieces, precomputed);
           const mv = r.moves.slice();
           return {
             moves: mv, moveCount: mv.length, formatted: mv.join(' '), algorithm: mv.join(' '),

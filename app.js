@@ -2884,12 +2884,32 @@ class CubeApp {
   // =========================================================================
   // Instant Solve (Least Moves / Optimal Algorithm) Controller
   // =========================================================================
-  openInstantSolve() {
+  /**
+   * Solve a Mixup position in a Web Worker so the page stays responsive.
+   * Resolves with {ok, result|error}, or null when no worker can be started (then the caller solves synchronously).
+   */
+  solveMixupInWorker(pieces) {
+    return new Promise((resolve) => {
+      let worker;
+      try { worker = new Worker('mixup_worker.js'); } catch (e) { resolve(null); return; }
+      worker.onmessage = (ev) => { worker.terminate(); resolve(ev.data); };
+      worker.onerror = () => { worker.terminate(); resolve(null); };
+      worker.postMessage({ pieces });
+    });
+  }
+
+  openInstantSolve(pre) {
     if (!this.instantSolveModal) return;
+
+    if (this.currentType === 'mixup' && pre === undefined && this.cube.getMixupPieces) {
+      this.showToast('🔀 Solving the Mixup… (this can take a few seconds)');
+      this.solveMixupInWorker(this.cube.getMixupPieces()).then((r) => this.openInstantSolve(r));
+      return;
+    }
 
     const faceletMap = this.cube.getFaceletMap();
     const startTime = performance.now();
-    const result = window.OptimalSolver.solve(this.currentType, faceletMap, this.currentSize, 'full', this.history, { pointer: this.historyPointer, pieces: this.cube.getMixupPieces ? this.cube.getMixupPieces() : null });
+    const result = window.OptimalSolver.solve(this.currentType, faceletMap, this.currentSize, 'full', this.history, { pointer: this.historyPointer, pieces: this.cube.getMixupPieces ? this.cube.getMixupPieces() : null, precomputed: pre || null });
     const elapsed = Math.round(performance.now() - startTime);
     if (!result.timeMs) result.timeMs = elapsed;
 
@@ -3149,8 +3169,14 @@ class CubeApp {
   // =========================================================================
   // Interactive Step-by-Step Solution Guide Controller
   // =========================================================================
-  openSolverGuide() {
+  openSolverGuide(pre) {
     if (!this.solverModal) return;
+
+    if (this.currentType === 'mixup' && pre === undefined && this.cube.getMixupPieces) {
+      this.showToast('🔀 Building the Mixup guide… (this can take a few seconds)');
+      this.solveMixupInWorker(this.cube.getMixupPieces()).then((r) => this.openSolverGuide(r));
+      return;
+    }
 
     const GuideDB = window.PUZZLE_GUIDES;
     const regInfo = (typeof puzzleRegistry !== 'undefined') ? puzzleRegistry.get(this.currentType) : null;
@@ -3162,7 +3188,7 @@ class CubeApp {
 
     this.solverStages = [];
     const faceletMap = this.cube.getFaceletMap();
-    const guide = window.GuideBuilder.build(this.currentType, faceletMap, this.history, this.historyPointer, { pieces: this.cube.getMixupPieces ? this.cube.getMixupPieces() : null });
+    const guide = window.GuideBuilder.build(this.currentType, faceletMap, this.history, this.historyPointer, { pieces: this.cube.getMixupPieces ? this.cube.getMixupPieces() : null, precomputed: pre || null });
     if (guide.error) {
       this.showToast('⚠️ ' + guide.error);
       return;

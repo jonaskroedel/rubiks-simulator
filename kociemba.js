@@ -1651,8 +1651,8 @@ function solve(cube, options = {}) {
 }
 //#endregion
 
-if (typeof window !== 'undefined') {
-  window.KociembaSolver = { CornerTwistError, DuplicatePieceError, EdgeFlipError, Efforts, FaceletStringError, Faces, InvalidCubeError, Moves, ParityError, StickerCountError, UnknownPieceError, applyMoves, cubeFromFaces, cubeFromMoves, faceOf, facesFromCube, formatAlgorithm, inverse, isSolved, parseFaceletString, prepare, solve, turnsOf };
+if (typeof window !== 'undefined' || typeof importScripts === 'function') {
+  globalThis.KociembaSolver = { CornerTwistError, DuplicatePieceError, EdgeFlipError, Efforts, FaceletStringError, Faces, InvalidCubeError, Moves, ParityError, StickerCountError, UnknownPieceError, applyMoves, cubeFromFaces, cubeFromMoves, faceOf, facesFromCube, formatAlgorithm, inverse, isSolved, parseFaceletString, prepare, solve, turnsOf };
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { CornerTwistError, DuplicatePieceError, EdgeFlipError, Efforts, FaceletStringError, Faces, InvalidCubeError, Moves, ParityError, StickerCountError, UnknownPieceError, applyMoves, cubeFromFaces, cubeFromMoves, faceOf, facesFromCube, formatAlgorithm, inverse, isSolved, parseFaceletString, prepare, solve, turnsOf };
