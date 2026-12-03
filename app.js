@@ -2889,7 +2889,7 @@ class CubeApp {
 
     const faceletMap = this.cube.getFaceletMap();
     const startTime = performance.now();
-    const result = window.OptimalSolver.solve(this.currentType, faceletMap, this.currentSize, 'full', this.history, { pointer: this.historyPointer });
+    const result = window.OptimalSolver.solve(this.currentType, faceletMap, this.currentSize, 'full', this.history, { pointer: this.historyPointer, pieces: this.cube.getMixupPieces ? this.cube.getMixupPieces() : null });
     const elapsed = Math.round(performance.now() - startTime);
     if (!result.timeMs) result.timeMs = elapsed;
 
@@ -3162,7 +3162,7 @@ class CubeApp {
 
     this.solverStages = [];
     const faceletMap = this.cube.getFaceletMap();
-    const guide = window.GuideBuilder.build(this.currentType, faceletMap, this.history, this.historyPointer);
+    const guide = window.GuideBuilder.build(this.currentType, faceletMap, this.history, this.historyPointer, { pieces: this.cube.getMixupPieces ? this.cube.getMixupPieces() : null });
     if (guide.error) {
       this.showToast('⚠️ ' + guide.error);
       return;

@@ -125,7 +125,7 @@ Calculate God's Algorithm-level solutions that solve the cube in the least numbe
   - Automatic center color normalization: solves correctly regardless of custom color schemes or physical cube orientation.
 - **Special Cubes & Shape Mods Supported**:
   - **🐟 Fisher Cube & 🪞 Mirror Cube**: Facelet coordinates mapped to the Two-Phase solver, providing sub-22 move optimal solutions directly from scrambled states.
-  - **🔀 Mixup Cube**: exact inverse of your move history (including 45° slices); a cubic position is solved like a 3×3. A full reduction solver for arbitrary Mixup positions is still planned.
+  - **🔀 Mixup Cube**: real reduction solver for any position (45° slices included): restore shape → centre/edge role swap (`M45 U2 M45`) → 90° edge twists → solve as a true 3×3 (parity via edge twist / corner swap). Every result is verified in a headless Mixup model (`mixup_model.js`, `mixup_solver.js`).
   - **🧱 3×3×4 / 3×N×3 Cuboids**: middle band solved by search, then phase 2 of the two-phase algorithm (≈20 moves). Small cuboids (2×2×3, 3×3×2, 2×2×4, …) use exact search; 2×5×2 and larger 2-wide towers may fail without move history.
   - **4×4**: real reduction solver (centres → edge pairing → 3×3 → OLL/PLL parity), ≈110–150 moves.
 - **Optimal 2×2 Solver**: bidirectional search with exact optimal solutions (≈9 moves on average).
@@ -160,7 +160,7 @@ An educational solver engine that walks you through solving the cube move-by-mov
 - **Specialized Strategy & Parity Center for Complex Puzzles**:
   - **🪞 Mirror Cube**: Geometric elevation recognition (Thin 0.65, Medium 1.0, Thick 1.35) and flush planar alignment cues.
   - **🐟 Fisher Cube**: Edge-corner duality recognition, 1-click **Center 90° Rotation** algorithm `(R U R' U) × 5`, and 1-edge-flip parity resolution.
-  - **🔀 WitEden & Oskar Mixup 3×3**: reverses your 45° moves exactly (or solves a cubic position as a 3×3).
+  - **🔀 WitEden & Oskar Mixup 3×3**: reduction to a true 3×3 from the exact piece state (works with slices left at 45°), then Kociemba.
   - **4×4 Revenge**: computed reduction stages (centres, edge pairing, parity if needed, 3×3 finish).
   - **2×2 / cuboids**: 3-step guide for the 2×2; cuboids reverse your history or use the reduction solver.
 

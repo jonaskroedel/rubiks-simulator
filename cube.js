@@ -839,6 +839,15 @@ class RubiksCube3D {
     return true;
   }
 
+  /** Mixup only: exact piece positions/rotations for the headless solver (MixupModel.fromPieces). */
+  getMixupPieces() {
+    if (this.puzzleType !== 'mixup') return null;
+    return this.cubies.map((c) => ({
+      pos: [c.position.x, c.position.y, c.position.z],
+      quat: [c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w]
+    }));
+  }
+
   getFaceletMap() {
     const Nx = this.dimensions ? this.dimensions.x : this.size;
     const Ny = this.dimensions ? this.dimensions.y : this.size;
