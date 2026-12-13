@@ -1169,7 +1169,7 @@ class CubeApp {
         const code = this.customCodePreview ? this.customCodePreview.textContent : '';
         if (code) {
           navigator.clipboard.writeText(code).then(() => {
-            this.showToast('📋 JavaScript definition copied to clipboard!');
+            this.showToast('JavaScript definition copied to clipboard');
           }).catch(() => {
             this.showToast('Code copied!');
           });
@@ -1309,7 +1309,7 @@ class CubeApp {
         const card = this.instantSolveModal.querySelector('.instant-solve-card');
         if (card) {
           const isCompact = card.classList.toggle('compact-mode');
-          this.btnInstantMinimize.innerHTML = isCompact ? '⤢ Expand' : '🗗 Compact';
+          this.btnInstantMinimize.innerHTML = isCompact ? '⤢ Expand' : 'Compact';
         }
       });
     }
@@ -1577,7 +1577,7 @@ class CubeApp {
           return;
         }
         navigator.clipboard.writeText(movesStr).then(() => {
-          this.showToast('Move sequence copied to clipboard!');
+          this.showToast('Move sequence copied to clipboard');
         });
       });
     }
@@ -1928,7 +1928,7 @@ class CubeApp {
     if (btn) btn.classList.add('active');
 
     this.switchPuzzle(Math.max(x, y, z), id);
-    this.showToast(`🎉 Created & switched to ${name}!`);
+    this.showToast(`Created & switched to ${name}!`);
   }
 
   updateKeypadForPuzzle() {
@@ -1972,7 +1972,7 @@ class CubeApp {
     }
 
     if (!result.valid) {
-      this.inputStatus.innerHTML = `<span class="status-error">⚠️ ${result.error}</span>`;
+      this.inputStatus.innerHTML = `<span class="status-error">${result.error}</span>`;
       this.btnRun.disabled = true;
       this.renderTimeline([]);
       return;
@@ -2271,7 +2271,7 @@ class CubeApp {
     }
 
     if (this.savedStates.length === 0) {
-      this.savedStatesList.innerHTML = '<div class="saved-states-empty">No saved states yet. Click "⭐ Save" to bookmark a position!</div>';
+      this.savedStatesList.innerHTML = '<div class="saved-states-empty">No saved states yet. Click "Save" to bookmark a position!</div>';
       return;
     }
 
@@ -2292,9 +2292,9 @@ class CubeApp {
           <span>${st.timestamp}</span>
         </div>
         <div class="state-item-actions">
-          <button class="state-btn restore" data-id="${st.id}">⚡ Restore</button>
-          <button class="state-btn copy" data-id="${st.id}">📋 Copy</button>
-          <button class="state-btn delete" data-id="${st.id}">🗑️</button>
+          <button class="state-btn restore" data-id="${st.id}">Restore</button>
+          <button class="state-btn copy" data-id="${st.id}">Copy</button>
+          <button class="state-btn delete" data-id="${st.id}"></button>
         </div>
       `;
 
@@ -2580,9 +2580,9 @@ class CubeApp {
       cube3: '3×3 Standard Cube',
       cube4: '4×4 Rubik\'s Revenge',
       cube3x3x4: '3×3×4 Articulated Cuboid',
-      mirror: '🪞 Mirror / Bump Cube',
-      fisher: '🐟 Tony Fisher 45° Cube',
-      mixup: '🔀 WitEden & Oskar Mixup 3×3'
+      mirror: 'Mirror / Bump Cube',
+      fisher: 'Tony Fisher 45° Cube',
+      mixup: 'WitEden & Oskar Mixup 3×3'
     };
     const reg = (typeof puzzleRegistry !== 'undefined') ? puzzleRegistry.get(this.currentType) : null;
     if (this.rebuilderPuzzleTypePill) {
@@ -2790,14 +2790,14 @@ class CubeApp {
     if (this.rebuilderStatusBanner && this.rebuilderStatusText) {
       if (isValid) {
         this.rebuilderStatusBanner.className = 'rebuilder-status-banner valid';
-        this.rebuilderStatusBanner.querySelector('.status-icon').textContent = '✅';
+        this.rebuilderStatusBanner.querySelector('.status-icon').textContent = '✓';
         this.rebuilderStatusText.textContent = `Valid Puzzle State: stickers balanced!`;
         if (this.rebuilderStatusDetails) {
           this.rebuilderStatusDetails.textContent = 'All faces mathematically balanced. Ready to apply to 3D and solve.';
         }
       } else {
         this.rebuilderStatusBanner.className = 'rebuilder-status-banner invalid';
-        this.rebuilderStatusBanner.querySelector('.status-icon').textContent = '⚠️';
+        this.rebuilderStatusBanner.querySelector('.status-icon').textContent = '!';
         this.rebuilderStatusText.textContent = `Imbalanced Stickers`;
         if (this.rebuilderStatusDetails) {
           this.rebuilderStatusDetails.textContent = diffs.join(' • ');
@@ -2815,7 +2815,7 @@ class CubeApp {
     if (this.rebuilder3DPainter) {
       this.rebuilder3DPainter.build(this.currentSize, this.cube ? this.cube.theme : null, this.rebuilderNet, this.currentType);
     }
-    this.showToast('📥 Loaded current 3D cube stickers into 2D net!');
+    this.showToast('Loaded current 3D cube stickers into 2D net!');
   }
 
   rebuilderResetSolved() {
@@ -2833,7 +2833,7 @@ class CubeApp {
     if (this.rebuilder3DPainter) {
       this.rebuilder3DPainter.build(this.currentSize, this.cube ? this.cube.theme : null, this.rebuilderNet, this.currentType);
     }
-    this.showToast('🔄 Net reset to solved cube pattern');
+    this.showToast('Net reset to solved cube pattern');
   }
 
   rebuilderClear() {
@@ -2851,7 +2851,7 @@ class CubeApp {
     if (this.rebuilder3DPainter) {
       this.rebuilder3DPainter.build(this.currentSize, this.cube ? this.cube.theme : null, this.rebuilderNet, this.currentType);
     }
-    this.showToast('🧹 Cleared net stickers to blank white');
+    this.showToast('Cleared net stickers to blank white');
   }
 
   rebuilderApplyTo3D(andOpenSolver = false) {
@@ -2874,7 +2874,7 @@ class CubeApp {
       this.rebuilderModal.classList.add('hidden');
     }
 
-    this.showToast('🚀 Physical Cube net projected to 3D simulator!');
+    this.showToast('Physical Cube net projected to 3D simulator!');
 
     if (andOpenSolver) {
       setTimeout(() => this.openSolverGuide(), 200);
@@ -2902,7 +2902,7 @@ class CubeApp {
     if (!this.instantSolveModal) return;
 
     if (this.currentType === 'mixup' && pre === undefined && this.cube.getMixupPieces) {
-      this.showToast('🔀 Solving the Mixup… (this can take a few seconds)');
+      this.showToast('Solving the Mixup… (this can take a few seconds)');
       this.solveMixupInWorker(this.cube.getMixupPieces()).then((r) => this.openInstantSolve(r));
       return;
     }
@@ -2919,7 +2919,7 @@ class CubeApp {
     this.updateInstantPlayButton();
 
     if (result.error) {
-      if (this.instantMoveCount) this.instantMoveCount.textContent = '⚠️ Unsolvable State';
+      if (this.instantMoveCount) this.instantMoveCount.textContent = 'Unsolvable State';
       if (this.instantSolveTime) this.instantSolveTime.textContent = `${result.timeMs}ms`;
       if (this.instantSolveMethod) this.instantSolveMethod.textContent = result.method || 'Validator';
       if (this.instantAlgorithmText) {
@@ -2936,7 +2936,7 @@ class CubeApp {
     }
 
     if (result.isSolved || result.moves.length === 0) {
-      if (this.instantMoveCount) this.instantMoveCount.textContent = '🎉 Solved (0 Moves)';
+      if (this.instantMoveCount) this.instantMoveCount.textContent = 'Solved (0 Moves)';
       if (this.instantSolveTime) this.instantSolveTime.textContent = `${result.timeMs}ms`;
       if (this.instantSolveMethod) this.instantSolveMethod.textContent = result.method;
       if (this.instantAlgorithmText) {
@@ -2954,7 +2954,7 @@ class CubeApp {
 
     // Active optimal sequence
     if (this.instantMoveCount) {
-      this.instantMoveCount.textContent = `⚡ ${result.moveCount} Moves${result.optimal ? " (Optimal)" : " (Verified)"}`;
+      this.instantMoveCount.textContent = `${result.moveCount} Moves${result.optimal ? " (Optimal)" : " (Verified)"}`;
     }
     if (this.instantSolveTime) {
       this.instantSolveTime.textContent = `Found in ${result.timeMs}ms`;
@@ -3032,12 +3032,12 @@ class CubeApp {
     navigator.clipboard.writeText(text).then(() => {
       if (this.btnCopyInstantAlg) {
         const orig = this.btnCopyInstantAlg.innerHTML;
-        this.btnCopyInstantAlg.innerHTML = '✅ Copied!';
+        this.btnCopyInstantAlg.innerHTML = 'Copied';
         setTimeout(() => {
           if (this.btnCopyInstantAlg) this.btnCopyInstantAlg.innerHTML = orig;
         }, 2000);
       }
-      this.showToast('📋 Copied optimal algorithm to clipboard!');
+      this.showToast('Copied optimal algorithm to clipboard!');
     }).catch(() => {
       this.showToast(`Algorithm: ${text}`);
     });
@@ -3066,7 +3066,7 @@ class CubeApp {
     if (this.instantMoveIdx >= this.instantSolveResult.moves.length) {
       this.instantIsPlaying = false;
       this.updateInstantPlayButton();
-      this.showToast('🎉 Cube solved with optimal solution!');
+      this.showToast('Cube solved with optimal solution');
     }
   }
 
@@ -3158,7 +3158,7 @@ class CubeApp {
       await this.instantStepNext();
     }
     this.cube.setSpeed(prevSpeed);
-    this.showToast('⚡ Instantly jumped to solved state!');
+    this.showToast('Jumped to solved state');
   }
 
   recordMoveInHistory(parsed, rawMove) {
@@ -3173,7 +3173,7 @@ class CubeApp {
     if (!this.solverModal) return;
 
     if (this.currentType === 'mixup' && pre === undefined && this.cube.getMixupPieces) {
-      this.showToast('🔀 Building the Mixup guide… (this can take a few seconds)');
+      this.showToast('Building the Mixup guide… (this can take a few seconds)');
       this.solveMixupInWorker(this.cube.getMixupPieces()).then((r) => this.openSolverGuide(r));
       return;
     }
@@ -3190,12 +3190,12 @@ class CubeApp {
     const faceletMap = this.cube.getFaceletMap();
     const guide = window.GuideBuilder.build(this.currentType, faceletMap, this.history, this.historyPointer, { pieces: this.cube.getMixupPieces ? this.cube.getMixupPieces() : null, precomputed: pre || null });
     if (guide.error) {
-      this.showToast('⚠️ ' + guide.error);
+      this.showToast('' + guide.error);
       return;
     }
     this.solverStages = guide.stages;
     if (this.solverStages.length === 0 || this.solverStages.every(st => !st.moves || st.moves.length === 0)) {
-      this.showToast('🎉 The puzzle is already solved!');
+      this.showToast('The puzzle is already solved');
       return;
     }
 
@@ -3313,7 +3313,7 @@ class CubeApp {
       if (this.solverActiveStageIdx < this.solverStages.length - 1) {
         this.selectSolverStage(this.solverActiveStageIdx + 1);
       } else {
-        this.showToast('🏆 Puzzle Solved! All stages complete.');
+        this.showToast('Puzzle solved, all stages complete');
         this.solverIsPlaying = false;
         this.updateSolverPlayButton();
       }
@@ -3340,7 +3340,7 @@ class CubeApp {
           }
         }, 150);
       } else {
-        this.showToast('🏆 Puzzle Solved! All stages complete.');
+        this.showToast('Puzzle solved, all stages complete');
         this.solverIsPlaying = false;
         this.updateSolverPlayButton();
       }
@@ -3393,7 +3393,7 @@ class CubeApp {
           this.selectSolverStage(this.solverActiveStageIdx + 1);
           await new Promise(r => setTimeout(r, 200));
         } else {
-          this.showToast('🏆 Solution Finished!');
+          this.showToast('Solution finished');
           this.solverIsPlaying = false;
           this.updateSolverPlayButton();
           break;
@@ -3537,7 +3537,7 @@ class CubeApp {
 
       card.innerHTML = `
         <div class="coach-tip-header">
-          <span class="coach-tip-title">⚡ ${t.title}</span>
+          <span class="coach-tip-title">${t.title}</span>
           ${algButton}
         </div>
         <p class="coach-tip-body">${t.desc}</p>
