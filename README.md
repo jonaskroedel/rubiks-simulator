@@ -17,7 +17,9 @@ three.js r128 is vendored in `vendor/`, so the app runs offline.
 
 | File | Role |
 |------|------|
-| `app.js`, `cube.js` | UI controller and Three.js rendering |
+| `app.js` | `CubeApp` core: wiring, events, puzzle switching |
+| `app_playback.js`, `app_rebuilder.js`, `app_instant.js`, `app_guide.js` | `CubeApp` feature groups (playback and history, rebuilder, instant solve, solution guide), mixed in via `installMethods` |
+| `cube.js`, `rebuilder_painter.js` | Three.js cube rendering and the rebuilder's 3D painter |
 | `puzzle_engine.js`, `puzzles.js` | Generic puzzle model and puzzle definitions |
 | `notation.js` | View-relative WCA notation |
 | `solver.js`, `kociemba.js`, `beginner_solver.js`, `big_solvers.js`, `macro_solver.js` | Solvers |
