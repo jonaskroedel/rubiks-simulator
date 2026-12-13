@@ -1,12 +1,16 @@
 /**
- * CubeApp methods: Physical Cube Rebuilder (3D painter and 2D net).
+ * Controller for Physical Cube Rebuilder (3D painter and 2D net).
  */
-installMethods(CubeApp, class {
+class RebuilderController {
+  constructor(app) {
+    this.app = app;
+  }
+
   // =========================================================================
   // Physical Cube Rebuilder (3D Painter & 2D Net) Logic
   // =========================================================================
   openRebuilder() {
-    if (!this.rebuilderModal) return;
+    if (!this.app.rebuilderModal) return;
     const typeNames = {
       cube2: '2×2 Pocket Cube',
       cube3: '3×3 Standard Cube',
@@ -16,20 +20,20 @@ installMethods(CubeApp, class {
       fisher: 'Tony Fisher 45° Cube',
       mixup: 'WitEden & Oskar Mixup 3×3'
     };
-    const reg = (typeof puzzleRegistry !== 'undefined') ? puzzleRegistry.get(this.currentType) : null;
-    if (this.rebuilderPuzzleTypePill) {
-      this.rebuilderPuzzleTypePill.textContent = (reg && reg.name) ? reg.name : (typeNames[this.currentType] || `${this.currentSize}×${this.currentSize}`);
+    const reg = (typeof puzzleRegistry !== 'undefined') ? puzzleRegistry.get(this.app.currentType) : null;
+    if (this.app.rebuilderPuzzleTypePill) {
+      this.app.rebuilderPuzzleTypePill.textContent = (reg && reg.name) ? reg.name : (typeNames[this.app.currentType] || `${this.app.currentSize}×${this.app.currentSize}`);
     }
 
-    const [Nx, Ny, Nz] = this.getCubeDimensions();
+    const [Nx, Ny, Nz] = this.app.playback.getCubeDimensions();
     const expected = {
       U: Nx * Nz, D: Nx * Nz,
       F: Nx * Ny, B: Nx * Ny,
       R: Nz * Ny, L: Nz * Ny
     };
-    const isNetValid = this.rebuilderNet && ['U', 'D', 'F', 'B', 'R', 'L'].every(f => this.rebuilderNet[f] && this.rebuilderNet[f].length === expected[f]);
+    const isNetValid = this.app.rebuilderNet && ['U', 'D', 'F', 'B', 'R', 'L'].every(f => this.app.rebuilderNet[f] && this.app.rebuilderNet[f].length === expected[f]);
     if (!isNetValid) {
-      this.rebuilderNet = this.cube.getFaceletMap();
+      this.app.rebuilderNet = this.app.cube.getFaceletMap();
     }
 
     this.renderRebuilderPalette();
@@ -37,20 +41,20 @@ installMethods(CubeApp, class {
     this.validateRebuilderNet();
 
     // Initialize 3D Painter if not created yet
-    if (!this.rebuilder3DPainter && this.rebuilder3DCanvasWrap) {
-      this.rebuilder3DPainter = new Rebuilder3DPainter(
-        this.rebuilder3DCanvasWrap,
+    if (!this.app.rebuilder3DPainter && this.app.rebuilder3DCanvasWrap) {
+      this.app.rebuilder3DPainter = new Rebuilder3DPainter(
+        this.app.rebuilder3DCanvasWrap,
         (face, idx) => {
-          if (!this.rebuilderNet) return;
-          this.rebuilderNet[face][idx] = this.rebuilderActiveBrush;
-          if (this.rebuilder3DPainter) {
-            this.rebuilder3DPainter.updateFacelet(face, idx, this.rebuilderActiveBrush);
+          if (!this.app.rebuilderNet) return;
+          this.app.rebuilderNet[face][idx] = this.app.rebuilderActiveBrush;
+          if (this.app.rebuilder3DPainter) {
+            this.app.rebuilder3DPainter.updateFacelet(face, idx, this.app.rebuilderActiveBrush);
           }
-          if (this.cubeUnfoldedNet) {
-            const tile = this.cubeUnfoldedNet.querySelector(`.facelet-tile[data-face="${face}"][data-index="${idx}"]`);
+          if (this.app.cubeUnfoldedNet) {
+            const tile = this.app.cubeUnfoldedNet.querySelector(`.facelet-tile[data-face="${face}"][data-index="${idx}"]`);
             if (tile) {
-              const th = this.cube ? this.cube.theme : {};
-              tile.style.backgroundColor = th[this.rebuilderActiveBrush] || '#666';
+              const th = this.app.cube ? this.app.cube.theme : {};
+              tile.style.backgroundColor = th[this.app.rebuilderActiveBrush] || '#666';
             }
           }
           this.validateRebuilderNet();
@@ -58,21 +62,21 @@ installMethods(CubeApp, class {
       );
     }
 
-    if (this.rebuilder3DPainter) {
-      this.rebuilder3DPainter.build(this.currentSize, this.cube ? this.cube.theme : null, this.rebuilderNet, this.currentType);
+    if (this.app.rebuilder3DPainter) {
+      this.app.rebuilder3DPainter.build(this.app.currentSize, this.app.cube ? this.app.cube.theme : null, this.app.rebuilderNet, this.app.currentType);
     }
 
-    this.rebuilderModal.classList.remove('hidden');
+    this.app.rebuilderModal.classList.remove('hidden');
     setTimeout(() => {
-      if (this.rebuilder3DPainter) this.rebuilder3DPainter.resize();
+      if (this.app.rebuilder3DPainter) this.app.rebuilder3DPainter.resize();
     }, 60);
   }
 
   renderRebuilderPalette() {
-    if (!this.rebuilderPalettePills) return;
-    this.rebuilderPalettePills.innerHTML = '';
+    if (!this.app.rebuilderPalettePills) return;
+    this.app.rebuilderPalettePills.innerHTML = '';
 
-    const th = this.cube ? this.cube.theme : {
+    const th = this.app.cube ? this.app.cube.theme : {
       U: '#F7F8FA', D: '#FFD500', F: '#009E48', B: '#0046AD', R: '#C41230', L: '#FF5500'
     };
 
@@ -87,7 +91,7 @@ installMethods(CubeApp, class {
 
     paletteDefs.forEach(p => {
       const btn = document.createElement('button');
-      btn.className = `palette-brush-btn ${this.rebuilderActiveBrush === p.id ? 'active' : ''}`;
+      btn.className = `palette-brush-btn ${this.app.rebuilderActiveBrush === p.id ? 'active' : ''}`;
       btn.dataset.brush = p.id;
       btn.innerHTML = `
         <span class="swatch-dot" style="background: ${p.hex};"></span>
@@ -95,20 +99,20 @@ installMethods(CubeApp, class {
         <span class="palette-count-badge" id="brush-count-${p.id}">0</span>
       `;
       btn.addEventListener('click', () => {
-        this.rebuilderActiveBrush = p.id;
-        this.rebuilderPalettePills.querySelectorAll('.palette-brush-btn').forEach(b => b.classList.remove('active'));
+        this.app.rebuilderActiveBrush = p.id;
+        this.app.rebuilderPalettePills.querySelectorAll('.palette-brush-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
       });
-      this.rebuilderPalettePills.appendChild(btn);
+      this.app.rebuilderPalettePills.appendChild(btn);
     });
   }
 
   renderRebuilderNet() {
-    if (!this.cubeUnfoldedNet) return;
-    this.cubeUnfoldedNet.innerHTML = '';
-    const [Nx, Ny, Nz] = this.getCubeDimensions();
+    if (!this.app.cubeUnfoldedNet) return;
+    this.app.cubeUnfoldedNet.innerHTML = '';
+    const [Nx, Ny, Nz] = this.app.playback.getCubeDimensions();
 
-    const th = this.cube ? this.cube.theme : {
+    const th = this.app.cube ? this.app.cube.theme : {
       U: '#F7F8FA', D: '#FFD500', F: '#009E48', B: '#0046AD', R: '#C41230', L: '#FF5500'
     };
 
@@ -142,7 +146,7 @@ installMethods(CubeApp, class {
       title.textContent = faceNames[face];
       card.appendChild(title);
 
-      const fDims = faceGridDims[face] || { cols: this.currentSize, rows: this.currentSize };
+      const fDims = faceGridDims[face] || { cols: this.app.currentSize, rows: this.app.currentSize };
       const totalTiles = fDims.cols * fDims.rows;
 
       const grid = document.createElement('div');
@@ -156,15 +160,15 @@ installMethods(CubeApp, class {
         tile.dataset.face = face;
         tile.dataset.index = i;
 
-        const val = (this.rebuilderNet && this.rebuilderNet[face]) ? this.rebuilderNet[face][i] : face;
+        const val = (this.app.rebuilderNet && this.app.rebuilderNet[face]) ? this.app.rebuilderNet[face][i] : face;
         tile.style.backgroundColor = th[val] || '#666';
 
         tile.addEventListener('click', () => {
-          if (!this.rebuilderNet) return;
-          this.rebuilderNet[face][i] = this.rebuilderActiveBrush;
-          tile.style.backgroundColor = th[this.rebuilderActiveBrush] || '#666';
-          if (this.rebuilder3DPainter) {
-            this.rebuilder3DPainter.updateFacelet(face, i, this.rebuilderActiveBrush);
+          if (!this.app.rebuilderNet) return;
+          this.app.rebuilderNet[face][i] = this.app.rebuilderActiveBrush;
+          tile.style.backgroundColor = th[this.app.rebuilderActiveBrush] || '#666';
+          if (this.app.rebuilder3DPainter) {
+            this.app.rebuilder3DPainter.updateFacelet(face, i, this.app.rebuilderActiveBrush);
           }
           this.validateRebuilderNet();
         });
@@ -173,13 +177,13 @@ installMethods(CubeApp, class {
       }
 
       card.appendChild(grid);
-      this.cubeUnfoldedNet.appendChild(card);
+      this.app.cubeUnfoldedNet.appendChild(card);
     });
   }
 
   validateRebuilderNet() {
-    if (!this.rebuilderNet) return false;
-    const [Nx, Ny, Nz] = this.getCubeDimensions();
+    if (!this.app.rebuilderNet) return false;
+    const [Nx, Ny, Nz] = this.app.playback.getCubeDimensions();
 
     const expectedPerFace = {
       U: Nx * Nz,
@@ -192,7 +196,7 @@ installMethods(CubeApp, class {
 
     const counts = { U: 0, D: 0, F: 0, B: 0, R: 0, L: 0 };
     for (const f of ['U', 'D', 'F', 'B', 'R', 'L']) {
-      const arr = this.rebuilderNet[f] || [];
+      const arr = this.app.rebuilderNet[f] || [];
       for (const val of arr) {
         if (counts[val] !== undefined) counts[val]++;
       }
@@ -219,20 +223,20 @@ installMethods(CubeApp, class {
       }
     }
 
-    if (this.rebuilderStatusBanner && this.rebuilderStatusText) {
+    if (this.app.rebuilderStatusBanner && this.app.rebuilderStatusText) {
       if (isValid) {
-        this.rebuilderStatusBanner.className = 'rebuilder-status-banner valid';
-        this.rebuilderStatusBanner.querySelector('.status-icon').textContent = '✓';
-        this.rebuilderStatusText.textContent = `Valid Puzzle State: stickers balanced!`;
-        if (this.rebuilderStatusDetails) {
-          this.rebuilderStatusDetails.textContent = 'All faces mathematically balanced. Ready to apply to 3D and solve.';
+        this.app.rebuilderStatusBanner.className = 'rebuilder-status-banner valid';
+        this.app.rebuilderStatusBanner.querySelector('.status-icon').textContent = '✓';
+        this.app.rebuilderStatusText.textContent = `Valid Puzzle State: stickers balanced!`;
+        if (this.app.rebuilderStatusDetails) {
+          this.app.rebuilderStatusDetails.textContent = 'All faces mathematically balanced. Ready to apply to 3D and solve.';
         }
       } else {
-        this.rebuilderStatusBanner.className = 'rebuilder-status-banner invalid';
-        this.rebuilderStatusBanner.querySelector('.status-icon').textContent = '!';
-        this.rebuilderStatusText.textContent = `Imbalanced Stickers`;
-        if (this.rebuilderStatusDetails) {
-          this.rebuilderStatusDetails.textContent = diffs.join(' • ');
+        this.app.rebuilderStatusBanner.className = 'rebuilder-status-banner invalid';
+        this.app.rebuilderStatusBanner.querySelector('.status-icon').textContent = '!';
+        this.app.rebuilderStatusText.textContent = `Imbalanced Stickers`;
+        if (this.app.rebuilderStatusDetails) {
+          this.app.rebuilderStatusDetails.textContent = diffs.join(' • ');
         }
       }
     }
@@ -241,18 +245,18 @@ installMethods(CubeApp, class {
   }
 
   rebuilderReadFrom3D() {
-    this.rebuilderNet = this.cube.getFaceletMap();
+    this.app.rebuilderNet = this.app.cube.getFaceletMap();
     this.renderRebuilderNet();
     this.validateRebuilderNet();
-    if (this.rebuilder3DPainter) {
-      this.rebuilder3DPainter.build(this.currentSize, this.cube ? this.cube.theme : null, this.rebuilderNet, this.currentType);
+    if (this.app.rebuilder3DPainter) {
+      this.app.rebuilder3DPainter.build(this.app.currentSize, this.app.cube ? this.app.cube.theme : null, this.app.rebuilderNet, this.app.currentType);
     }
-    this.showToast('Loaded current 3D cube stickers into 2D net!');
+    this.app.playback.showToast('Loaded current 3D cube stickers into 2D net!');
   }
 
   rebuilderResetSolved() {
-    const [Nx, Ny, Nz] = this.getCubeDimensions();
-    this.rebuilderNet = {
+    const [Nx, Ny, Nz] = this.app.playback.getCubeDimensions();
+    this.app.rebuilderNet = {
       U: Array(Nx * Nz).fill('U'),
       D: Array(Nx * Nz).fill('D'),
       F: Array(Nx * Ny).fill('F'),
@@ -262,15 +266,15 @@ installMethods(CubeApp, class {
     };
     this.renderRebuilderNet();
     this.validateRebuilderNet();
-    if (this.rebuilder3DPainter) {
-      this.rebuilder3DPainter.build(this.currentSize, this.cube ? this.cube.theme : null, this.rebuilderNet, this.currentType);
+    if (this.app.rebuilder3DPainter) {
+      this.app.rebuilder3DPainter.build(this.app.currentSize, this.app.cube ? this.app.cube.theme : null, this.app.rebuilderNet, this.app.currentType);
     }
-    this.showToast('Net reset to solved cube pattern');
+    this.app.playback.showToast('Net reset to solved cube pattern');
   }
 
   rebuilderClear() {
-    const [Nx, Ny, Nz] = this.getCubeDimensions();
-    this.rebuilderNet = {
+    const [Nx, Ny, Nz] = this.app.playback.getCubeDimensions();
+    this.app.rebuilderNet = {
       U: Array(Nx * Nz).fill('U'),
       D: Array(Nx * Nz).fill('U'),
       F: Array(Nx * Ny).fill('U'),
@@ -280,40 +284,42 @@ installMethods(CubeApp, class {
     };
     this.renderRebuilderNet();
     this.validateRebuilderNet();
-    if (this.rebuilder3DPainter) {
-      this.rebuilder3DPainter.build(this.currentSize, this.cube ? this.cube.theme : null, this.rebuilderNet, this.currentType);
+    if (this.app.rebuilder3DPainter) {
+      this.app.rebuilder3DPainter.build(this.app.currentSize, this.app.cube ? this.app.cube.theme : null, this.app.rebuilderNet, this.app.currentType);
     }
-    this.showToast('Cleared net stickers to blank white');
+    this.app.playback.showToast('Cleared net stickers to blank white');
   }
 
   rebuilderApplyTo3D(andOpenSolver = false) {
-    if (!this.rebuilderNet) return;
-    this.cube.applyFaceletMap(this.rebuilderNet);
+    if (!this.app.rebuilderNet) return;
+    this.app.cube.applyFaceletMap(this.app.rebuilderNet);
 
-    this.history = [{
+    this.app.history = [{
       index: 0,
       raw: 'Rebuild',
       name: 'Physical Cube Reconstructed',
       targetColor: 'White',
-      targetColorHex: this.cube ? this.cube.theme.U : '#F7F8FA',
-      snapshot: this.cube.saveSnapshot(),
+      targetColorHex: this.app.cube ? this.app.cube.theme.U : '#F7F8FA',
+      snapshot: this.app.cube.saveSnapshot(),
       timestamp: Date.now()
     }];
-    this.historyPointer = 0;
-    this.renderChessHistory();
+    this.app.historyPointer = 0;
+    this.app.playback.renderChessHistory();
 
-    if (this.rebuilderModal) {
-      this.rebuilderModal.classList.add('hidden');
+    if (this.app.rebuilderModal) {
+      this.app.rebuilderModal.classList.add('hidden');
     }
 
-    this.showToast('Physical Cube net projected to 3D simulator!');
+    this.app.playback.showToast('Physical Cube net projected to 3D simulator!');
 
     if (andOpenSolver) {
-      setTimeout(() => this.openSolverGuide(), 200);
+      setTimeout(() => this.app.guide.openSolverGuide(), 200);
     }
   }
 
   // =========================================================================
   // Instant Solve (Least Moves / Optimal Algorithm) Controller
   // =========================================================================
-});
+}
+
+if (typeof window !== 'undefined') window.RebuilderController = RebuilderController;

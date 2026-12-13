@@ -17,8 +17,8 @@ three.js r128 is vendored in `vendor/`, so the app runs offline.
 
 | File | Role |
 |------|------|
-| `app.js` | `CubeApp` core: wiring, events, puzzle switching |
-| `app_playback.js`, `app_rebuilder.js`, `app_instant.js`, `app_guide.js` | `CubeApp` feature groups (playback and history, rebuilder, instant solve, solution guide), mixed in via `installMethods` |
+| `app.js` | `CubeApp`: wiring, events, puzzle switching, designer. Owns the DOM references and shared state |
+| `playback_controller.js`, `rebuilder_controller.js`, `instant_controller.js`, `guide_controller.js` | Controllers for playback and history, the cube rebuilder, instant solve and the solution guide. Each takes the app (`this.app`) and owns its own methods |
 | `cube.js`, `rebuilder_painter.js` | Three.js cube rendering and the rebuilder's 3D painter |
 | `puzzle_engine.js`, `puzzles.js` | Generic puzzle model and puzzle definitions |
 | `notation.js` | View-relative WCA notation |
@@ -260,7 +260,11 @@ rubiks-simulator/
 ├── beginner_solver.js # Verified 3×3 beginner guide and 2×2 optimal solver/guide
 ├── big_solvers.js   # 4×4 reduction solver and cuboid solvers
 ├── tests/           # Simulation-based tests (npm test, npm run test:full)
-├── app.js           # Rebuilder3DPainter, Instant Solve controller, CubeApp orchestration
+├── app.js           # CubeApp: wiring, events, puzzle switching, designer
+├── *_controller.js  # Playback/history, rebuilder, instant solve and guide controllers
+├── rebuilder_painter.js # 3D painter used by the rebuilder
+├── theme.css        # Graphite theme layered over style.css
+├── vendor/          # three.js r128 and OrbitControls
 ├── server.js        # Zero-dependency local HTTP static server
 ├── package.json     # Project metadata and start scripts
 ├── .gitignore       # Git ignore rules

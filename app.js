@@ -3,17 +3,12 @@
  * Core wiring lives here; feature groups are mixed in from app_*.js.
  */
 
-/** Copy the methods of `source` (a class body) onto `target.prototype`. */
-function installMethods(target, source) {
-  for (const name of Object.getOwnPropertyNames(source.prototype)) {
-    if (name === 'constructor') continue;
-    Object.defineProperty(target.prototype, name, Object.getOwnPropertyDescriptor(source.prototype, name));
-  }
-}
-if (typeof window !== 'undefined') window.installMethods = installMethods;
-
 class CubeApp {
   constructor() {
+    this.playback = new PlaybackController(this);
+    this.rebuilder = new RebuilderController(this);
+    this.instant = new InstantSolveController(this);
+    this.guide = new GuideController(this);
     this.currentSize = 3;
     this.currentType = 'cube3'; // 'cube2', 'cube3', 'cube4', 'fisher', 'mirror', 'mixup'
 
@@ -34,7 +29,7 @@ class CubeApp {
     this.historyMode = 'branch'; // 'branch' or 'insert'
 
     // Saved States / Bookmarks
-    this.savedStates = this.loadSavedStatesFromStorage();
+    this.savedStates = this.playback.loadSavedStatesFromStorage();
 
     // Physical Cube Rebuilder State
     this.rebuilderActiveBrush = 'U';
@@ -73,11 +68,11 @@ class CubeApp {
 
     // Initial UI state
     this.updatePresetsDropdown();
-    this.renderChessHistory();
-    this.renderSavedStatesList();
+    this.playback.renderChessHistory();
+    this.playback.renderSavedStatesList();
     this.updateKeypadForPuzzle();
     this.syncDesignerInputsFromTheme();
-    this.validateAndPreviewInput();
+    this.playback.validateAndPreviewInput();
   }
 
   initHistory() {
@@ -426,7 +421,7 @@ class CubeApp {
       this.btnToggleViewMode.addEventListener('click', () => {
         const nextMode = this.cube.viewMode === 'relative' ? 'fixed' : 'relative';
         this.cube.setViewMode(nextMode);
-        this.showToast(nextMode === 'relative' 
+        this.playback.showToast(nextMode === 'relative' 
           ? 'View-Relative: R is to the right of where you look' 
           : 'Fixed Mode: Standard absolute WCA orientation');
       });
@@ -488,9 +483,9 @@ class CubeApp {
         const code = this.customCodePreview ? this.customCodePreview.textContent : '';
         if (code) {
           navigator.clipboard.writeText(code).then(() => {
-            this.showToast('JavaScript definition copied to clipboard');
+            this.playback.showToast('JavaScript definition copied to clipboard');
           }).catch(() => {
-            this.showToast('Code copied!');
+            this.playback.showToast('Code copied!');
           });
         }
       });
@@ -519,14 +514,14 @@ class CubeApp {
     if (this.btnApplyDesigner && this.designerModal) {
       this.btnApplyDesigner.addEventListener('click', () => {
         this.designerModal.classList.add('hidden');
-        this.showToast('Custom theme applied!');
+        this.playback.showToast('Custom theme applied!');
       });
     }
 
     // Physical Cube Rebuilder Events
     if (this.btnToggleRebuilder && this.rebuilderModal) {
       this.btnToggleRebuilder.addEventListener('click', () => {
-        this.openRebuilder();
+        this.rebuilder.openRebuilder();
       });
     }
 
@@ -538,40 +533,40 @@ class CubeApp {
 
     if (this.btnRebuilderRead3D) {
       this.btnRebuilderRead3D.addEventListener('click', () => {
-        this.rebuilderReadFrom3D();
+        this.rebuilder.rebuilderReadFrom3D();
       });
     }
 
     if (this.btnRebuilderResetSolved) {
       this.btnRebuilderResetSolved.addEventListener('click', () => {
-        this.rebuilderResetSolved();
+        this.rebuilder.rebuilderResetSolved();
       });
     }
 
     if (this.btnRebuilderClear) {
       this.btnRebuilderClear.addEventListener('click', () => {
-        this.rebuilderClear();
+        this.rebuilder.rebuilderClear();
       });
     }
 
     if (this.btnRebuilderApply) {
       this.btnRebuilderApply.addEventListener('click', () => {
-        this.rebuilderApplyTo3D(false);
+        this.rebuilder.rebuilderApplyTo3D(false);
       });
     }
 
     if (this.btnRebuilderApplySolve) {
       this.btnRebuilderApplySolve.addEventListener('click', () => {
-        this.rebuilderApplyTo3D(true);
+        this.rebuilder.rebuilderApplyTo3D(true);
       });
     }
 
     if (this.btnRebuilderInstantSolve) {
       this.btnRebuilderInstantSolve.addEventListener('click', () => {
         if (this.rebuilderNet) {
-          this.rebuilderApplyTo3D(false);
+          this.rebuilder.rebuilderApplyTo3D(false);
         }
-        this.openInstantSolve();
+        this.instant.openInstantSolve();
       });
     }
 
@@ -606,13 +601,13 @@ class CubeApp {
     // Instant Solve Events (Header, Dock, Modal Controls)
     if (this.btnInstantSolve) {
       this.btnInstantSolve.addEventListener('click', () => {
-        this.openInstantSolve();
+        this.instant.openInstantSolve();
       });
     }
 
     if (this.btnDockInstantSolve) {
       this.btnDockInstantSolve.addEventListener('click', () => {
-        this.openInstantSolve();
+        this.instant.openInstantSolve();
       });
     }
 
@@ -635,44 +630,44 @@ class CubeApp {
 
     if (this.btnCopyInstantAlg) {
       this.btnCopyInstantAlg.addEventListener('click', () => {
-        this.copyInstantAlgorithm();
+        this.instant.copyInstantAlgorithm();
       });
     }
 
     if (this.btnInstantNext) {
       this.btnInstantNext.addEventListener('click', () => {
-        this.instantStepNext();
+        this.instant.instantStepNext();
       });
     }
 
     if (this.btnInstantPrev) {
       this.btnInstantPrev.addEventListener('click', () => {
-        this.instantStepPrev();
+        this.instant.instantStepPrev();
       });
     }
 
     if (this.btnInstantPlay) {
       this.btnInstantPlay.addEventListener('click', () => {
-        this.instantTogglePlay();
+        this.instant.instantTogglePlay();
       });
     }
 
     if (this.btnInstantReset) {
       this.btnInstantReset.addEventListener('click', () => {
-        this.instantReset();
+        this.instant.instantReset();
       });
     }
 
     if (this.btnInstantJumpSolved) {
       this.btnInstantJumpSolved.addEventListener('click', () => {
-        this.instantJumpToSolved();
+        this.instant.instantJumpToSolved();
       });
     }
 
     // Step-by-Step Solver Guide Events
     if (this.btnToggleSolver && this.solverModal) {
       this.btnToggleSolver.addEventListener('click', () => {
-        this.openSolverGuide();
+        this.guide.openSolverGuide();
       });
     }
 
@@ -685,31 +680,31 @@ class CubeApp {
 
     if (this.btnSolverPrev) {
       this.btnSolverPrev.addEventListener('click', () => {
-        this.solverStepPrev();
+        this.guide.solverStepPrev();
       });
     }
 
     if (this.btnSolverPlay) {
       this.btnSolverPlay.addEventListener('click', () => {
-        this.solverTogglePlay();
+        this.guide.solverTogglePlay();
       });
     }
 
     if (this.btnSolverNext) {
       this.btnSolverNext.addEventListener('click', () => {
-        this.solverStepNext();
+        this.guide.solverStepNext();
       });
     }
 
     if (this.btnSolverResetStage) {
       this.btnSolverResetStage.addEventListener('click', () => {
-        this.solverResetCurrentStage();
+        this.guide.solverResetCurrentStage();
       });
     }
 
     if (this.btnSolverSolveAll) {
       this.btnSolverSolveAll.addEventListener('click', () => {
-        this.solverAutoSolveAll();
+        this.guide.solverAutoSolveAll();
       });
     }
 
@@ -731,7 +726,7 @@ class CubeApp {
 
         this.cube.applyTheme(presetData);
         this.syncDesignerInputsFromTheme();
-        this.showToast(`Applied theme preset: ${presetData.name}`);
+        this.playback.showToast(`Applied theme preset: ${presetData.name}`);
       });
     });
 
@@ -803,7 +798,7 @@ class CubeApp {
       this.btnResetTheme.addEventListener('click', () => {
         this.cube.applyTheme(this.themePresets.classic);
         this.syncDesignerInputsFromTheme();
-        this.showToast('Reset theme to WCA Classic.');
+        this.playback.showToast('Reset theme to WCA Classic.');
       });
     }
 
@@ -817,7 +812,7 @@ class CubeApp {
         document.body.appendChild(dlAnchor);
         dlAnchor.click();
         dlAnchor.remove();
-        this.showToast('Theme exported to JSON file!');
+        this.playback.showToast('Theme exported to JSON file!');
       });
     }
 
@@ -858,33 +853,33 @@ class CubeApp {
 
     // Chess Navigation Buttons
     if (this.btnNavStart) {
-      this.btnNavStart.addEventListener('click', () => this.jumpToHistoryStep(0));
+      this.btnNavStart.addEventListener('click', () => this.playback.jumpToHistoryStep(0));
     }
     if (this.btnNavPrev) {
-      this.btnNavPrev.addEventListener('click', () => this.jumpToHistoryStep(Math.max(0, this.historyPointer - 1)));
+      this.btnNavPrev.addEventListener('click', () => this.playback.jumpToHistoryStep(Math.max(0, this.historyPointer - 1)));
     }
     if (this.btnNavNext) {
-      this.btnNavNext.addEventListener('click', () => this.jumpToHistoryStep(Math.min(this.history.length - 1, this.historyPointer + 1)));
+      this.btnNavNext.addEventListener('click', () => this.playback.jumpToHistoryStep(Math.min(this.history.length - 1, this.historyPointer + 1)));
     }
     if (this.btnNavEnd) {
-      this.btnNavEnd.addEventListener('click', () => this.jumpToHistoryStep(this.history.length - 1));
+      this.btnNavEnd.addEventListener('click', () => this.playback.jumpToHistoryStep(this.history.length - 1));
     }
     if (this.btnQuickBookmark) {
       this.btnQuickBookmark.addEventListener('click', () => {
         const defaultName = `State at move ${this.historyPointer}` + (this.historyPointer > 0 ? ` (${this.history[this.historyPointer].raw})` : '');
-        this.saveCurrentState(defaultName);
+        this.playback.saveCurrentState(defaultName);
       });
     }
 
     if (this.chessRowStart) {
-      this.chessRowStart.addEventListener('click', () => this.jumpToHistoryStep(0));
+      this.chessRowStart.addEventListener('click', () => this.playback.jumpToHistoryStep(0));
     }
 
     // History Mode Radios
     document.querySelectorAll('input[name="historyMode"]').forEach(radio => {
       radio.addEventListener('change', (e) => {
         this.historyMode = e.target.value;
-        this.showToast(`Mode set to: ${this.historyMode === 'branch' ? 'Branch / Replace' : 'Insert after current'}`);
+        this.playback.showToast(`Mode set to: ${this.historyMode === 'branch' ? 'Branch / Replace' : 'Insert after current'}`);
       });
     });
 
@@ -892,11 +887,11 @@ class CubeApp {
       this.btnCopyHistory.addEventListener('click', () => {
         const movesStr = this.history.slice(1).map(m => m.raw).join(' ');
         if (!movesStr) {
-          this.showToast('No moves to copy.');
+          this.playback.showToast('No moves to copy.');
           return;
         }
         navigator.clipboard.writeText(movesStr).then(() => {
-          this.showToast('Move sequence copied to clipboard');
+          this.playback.showToast('Move sequence copied to clipboard');
         });
       });
     }
@@ -906,8 +901,8 @@ class CubeApp {
         if (confirm('Clear move history and reset puzzle to solved state?')) {
           this.cube.reset();
           this.initHistory();
-          this.renderChessHistory();
-          this.showToast('Move history cleared.');
+          this.playback.renderChessHistory();
+          this.playback.showToast('Move history cleared.');
         }
       });
     }
@@ -915,7 +910,7 @@ class CubeApp {
     if (this.btnSaveStateConfirm) {
       this.btnSaveStateConfirm.addEventListener('click', () => {
         const name = this.saveStateNameInput.value.trim();
-        this.saveCurrentState(name);
+        this.playback.saveCurrentState(name);
         this.saveStateNameInput.value = '';
       });
     }
@@ -930,11 +925,11 @@ class CubeApp {
     }
 
     if (this.btnExportStates) {
-      this.btnExportStates.addEventListener('click', () => this.exportStatesJSON());
+      this.btnExportStates.addEventListener('click', () => this.playback.exportStatesJSON());
     }
     if (this.btnImportStates && this.importStatesFile) {
       this.btnImportStates.addEventListener('click', () => this.importStatesFile.click());
-      this.importStatesFile.addEventListener('change', (e) => this.handleImportStatesFile(e));
+      this.importStatesFile.addEventListener('change', (e) => this.playback.handleImportStatesFile(e));
     }
 
     // Camera Presets
@@ -953,57 +948,57 @@ class CubeApp {
 
     // Input live typing
     this.notationInput.addEventListener('input', () => {
-      this.validateAndPreviewInput();
+      this.playback.validateAndPreviewInput();
     });
 
     this.notationInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        this.startSequenceExecution();
+        this.playback.startSequenceExecution();
       }
     });
 
     this.btnRun.addEventListener('click', () => {
-      this.startSequenceExecution();
+      this.playback.startSequenceExecution();
     });
 
     this.btnClear.addEventListener('click', () => {
       this.notationInput.value = '';
-      this.validateAndPreviewInput();
+      this.playback.validateAndPreviewInput();
       this.notationInput.focus();
     });
 
     // Playback Controls
     this.btnPlayPause.addEventListener('click', () => {
       if (this.isPlaying) {
-        this.pausePlayback();
+        this.playback.pausePlayback();
       } else {
-        this.resumeOrStartPlayback();
+        this.playback.resumeOrStartPlayback();
       }
     });
 
     this.btnStepNext.addEventListener('click', () => {
-      this.stepNext();
+      this.playback.stepNext();
     });
 
     this.btnStepPrev.addEventListener('click', () => {
-      this.stepPrev();
+      this.playback.stepPrev();
     });
 
     this.btnStop.addEventListener('click', () => {
-      this.stopPlayback();
+      this.playback.stopPlayback();
     });
 
     this.btnScramble.addEventListener('click', () => {
-      this.executeScramble();
+      this.playback.executeScramble();
     });
 
     this.btnResetCube.addEventListener('click', () => {
-      this.stopPlayback();
+      this.playback.stopPlayback();
       this.cube.reset();
       this.initHistory();
-      this.renderChessHistory();
-      this.showToast('Puzzle reset to solved state.');
+      this.playback.renderChessHistory();
+      this.playback.showToast('Puzzle reset to solved state.');
     });
 
     this.btnInvertSeq.addEventListener('click', () => {
@@ -1011,15 +1006,15 @@ class CubeApp {
       const inverted = this.engine.invertSequence(current);
       if (inverted) {
         this.notationInput.value = inverted;
-        this.validateAndPreviewInput();
-        this.showToast('Sequence reversed and inverted!');
+        this.playback.validateAndPreviewInput();
+        this.playback.showToast('Sequence reversed and inverted!');
       }
     });
 
     this.presetSelect.addEventListener('change', () => {
       if (!this.presetSelect.value) return;
       this.notationInput.value = this.presetSelect.value;
-      this.validateAndPreviewInput();
+      this.playback.validateAndPreviewInput();
       this.presetSelect.selectedIndex = 0;
     });
 
@@ -1048,7 +1043,7 @@ class CubeApp {
 
         const current = this.notationInput.value.trim();
         this.notationInput.value = current ? `${current} ${moveToken}` : moveToken;
-        this.validateAndPreviewInput();
+        this.playback.validateAndPreviewInput();
         this.notationInput.focus();
       });
     });
@@ -1083,10 +1078,10 @@ class CubeApp {
         this.btnPlayPause.click();
       } else if (e.code === 'ArrowRight') {
         e.preventDefault();
-        this.jumpToHistoryStep(Math.min(this.history.length - 1, this.historyPointer + 1));
+        this.playback.jumpToHistoryStep(Math.min(this.history.length - 1, this.historyPointer + 1));
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
-        this.jumpToHistoryStep(Math.max(0, this.historyPointer - 1));
+        this.playback.jumpToHistoryStep(Math.max(0, this.historyPointer - 1));
       } else if (e.key === 'r' || e.key === 'R') {
         if (e.ctrlKey) return;
         this.notationInput.focus();
@@ -1129,7 +1124,7 @@ class CubeApp {
   }
 
   switchPuzzle(newSize, newType) {
-    this.stopPlayback();
+    this.playback.stopPlayback();
 
     const reg = (typeof puzzleRegistry !== 'undefined') ? puzzleRegistry.get(newType) : null;
     if (reg) {
@@ -1148,10 +1143,10 @@ class CubeApp {
     this.cube.setSize(newSize, newType);
 
     this.initHistory();
-    this.renderChessHistory();
+    this.playback.renderChessHistory();
     this.updatePresetsDropdown();
     this.updateKeypadForPuzzle();
-    this.validateAndPreviewInput();
+    this.playback.validateAndPreviewInput();
 
     const names = {
       cube2: '2×2 Pocket Cube',
@@ -1164,7 +1159,7 @@ class CubeApp {
     };
 
     const displayName = (reg && reg.name) ? reg.name : (names[newType] || newType);
-    this.showToast(`Switched to: ${displayName}`);
+    this.playback.showToast(`Switched to: ${displayName}`);
   }
 
   openCustomCubeModal() {
@@ -1247,7 +1242,7 @@ class CubeApp {
     if (btn) btn.classList.add('active');
 
     this.switchPuzzle(Math.max(x, y, z), id);
-    this.showToast(`Created & switched to ${name}!`);
+    this.playback.showToast(`Created & switched to ${name}!`);
   }
 
   updateKeypadForPuzzle() {

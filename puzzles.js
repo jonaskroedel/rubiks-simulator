@@ -96,7 +96,7 @@ class PuzzleRegistry {
     // 3. Shape Mods
     this.register({
       id: 'fisher',
-      name: '🐟 Tony Fisher 45° Cube',
+      name: 'Tony Fisher 45° Cube',
       badge: 'Fisher',
       category: 'Shape Mod',
       dimensions: [3, 3, 3],
@@ -108,7 +108,7 @@ class PuzzleRegistry {
 
     this.register({
       id: 'mirror',
-      name: '🪞 Mirror / Bump Cube',
+      name: 'Mirror / Bump Cube',
       badge: 'Mirror',
       category: 'Shape Mod',
       dimensions: [3, 3, 3],
@@ -120,7 +120,7 @@ class PuzzleRegistry {
 
     this.register({
       id: 'mixup',
-      name: '🔀 WitEden & Oskar Mixup 3×3',
+      name: 'WitEden & Oskar Mixup 3×3',
       badge: 'Mixup',
       category: 'Shape Mod',
       dimensions: [3, 3, 3],

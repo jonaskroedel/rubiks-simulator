@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test --test-concurrency=1 tests/engine.test.js tests/e2e.test.js tests/server.test.js tests/beginner.test.js",
+    "test": "node --test --test-concurrency=1 tests/engine.test.js tests/e2e.test.js tests/server.test.js tests/controllers.test.js tests/beginner.test.js",
     "test:full": "npm test && node tests/cube4.test.js 10 && node tests/cuboid.test.js 3,4,3 30 && node tests/mixup.test.js && node tests/mixup_worker.test.js"
   },
   "keywords": [
