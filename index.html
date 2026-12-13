@@ -5,24 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rubik's Cube Simulator 3D (2x2, 3x3, 4x4)</title>
   
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   
   <!-- CSS Stylesheet -->
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
 
   <!-- Three.js and OrbitControls UMD -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
 </head>
 <body>
   <div id="app-container">
     <!-- Top Header -->
     <header class="app-header">
       <div class="brand">
-        <span class="brand-icon">🧊</span>
+        <span class="brand-icon"></span>
         <span class="brand-title">CubeSim 3D</span>
         <span class="brand-badge">WCA Notation</span>
       </div>
@@ -33,37 +30,37 @@
         <button class="size-btn active" data-type="cube3" data-size="3">3×3</button>
         <button class="size-btn" data-type="cube4" data-size="4">4×4</button>
         <button class="size-btn special" data-type="cube3x3x4" data-size="4" title="3×3×4 Articulated Cuboid">3×3×4</button>
-        <button class="size-btn special" data-type="fisher" data-size="3" title="Tony Fisher's 45° Shape-Mod Cube">🐟 Fisher</button>
-        <button class="size-btn special" data-type="mirror" data-size="3" title="Mirror / Bump Cube (Asymmetric Brushed Metallic)">🪞 Mirror</button>
-        <button class="size-btn special" data-type="mixup" data-size="3" title="WitEden & Oskar Mixup 3x3 (45° Slices & Edge-Center Swaps)">🔀 Mixup</button>
-        <button id="btn-open-custom-builder" class="size-btn special highlight-builder" title="Custom Cube Builder: Build 3x3x4, 2x2x3, or custom dimensions">➕ Custom</button>
+        <button class="size-btn special" data-type="fisher" data-size="3" title="Tony Fisher's 45° Shape-Mod Cube">Fisher</button>
+        <button class="size-btn special" data-type="mirror" data-size="3" title="Mirror / Bump Cube (Asymmetric Brushed Metallic)">Mirror</button>
+        <button class="size-btn special" data-type="mixup" data-size="3" title="WitEden & Oskar Mixup 3x3 (45° Slices & Edge-Center Swaps)">Mixup</button>
+        <button id="btn-open-custom-builder" class="size-btn special highlight-builder" title="Custom Cube Builder: Build 3x3x4, 2x2x3, or custom dimensions">Custom</button>
       </div>
 
       <!-- Action Buttons -->
       <div class="header-actions">
         <button id="btn-toggle-rebuilder" class="icon-btn highlight" title="3D Cube Rebuilder & Painter (Reconstruct real physical cube)">
-          <span>🧩</span> 3D Rebuilder
+          3D Rebuilder
         </button>
         <button id="btn-instant-solve" class="icon-btn highlight-gold" title="Instant Solve with least moves (Optimal Kociemba Algorithm)">
-          <span>⚡</span> Instant Solve
+          Instant Solve
         </button>
         <button id="btn-toggle-solver" class="icon-btn highlight" title="Interactive Step-by-Step Solution Guide">
-          <span>🧙‍♂️</span> Solve Guide
+          Solve Guide
         </button>
         <button id="btn-toggle-designer" class="icon-btn" title="Open Cube Designer & Theme Studio">
-          <span>🎨</span> Designer
+          Designer
         </button>
         <button id="btn-toggle-history" class="icon-btn active" title="Toggle Move History & Saved States Sidebar">
-          <span>📜</span> History <span id="header-history-count" class="badge-count">0</span>
+          History <span id="header-history-count" class="badge-count">0</span>
         </button>
         <button id="btn-toggle-keypad" class="icon-btn" title="Toggle Virtual Notation Keypad">
           <span>⌨️</span> Keypad
         </button>
         <button id="btn-toggle-help" class="icon-btn" title="View Notation Cheat Sheet">
-          <span>❓</span> Guide
+          Guide
         </button>
         <button id="btn-reset-cam" class="icon-btn" title="Reset View Angle">
-          <span>🎯</span> Reset Cam
+          Reset Cam
         </button>
       </div>
     </header>
@@ -75,9 +72,9 @@
         <!-- 3D Canvas Viewport -->
         <main id="canvas-container">
           <div class="viewport-hint">
-            <span>🖱️ Drag to rotate view</span>
+            <span>Drag to rotate view</span>
             <span>•</span>
-            <span>📜 Scroll to zoom</span>
+            <span>Scroll to zoom</span>
             <span>•</span>
             <span>Type notation below to turn faces</span>
           </div>
@@ -95,7 +92,7 @@
           <!-- Dynamic View Orientation HUD -->
           <div id="view-orientation-hud" class="orientation-hud">
             <button id="btn-toggle-view-mode" class="hud-mode-badge" title="Click to toggle between View-Relative and Fixed WCA notation">
-              <span class="mode-icon">👁️</span>
+              <span class="mode-icon"></span>
               <span id="mode-text">View-Relative</span>
             </button>
             <div class="hud-face-pills">
@@ -294,16 +291,16 @@
             <!-- Actions -->
             <div class="utility-actions">
               <button id="btn-dock-instant-solve" class="control-btn highlight-gold" title="Solve cube with least moves (Optimal Kociemba Algorithm)">
-                <span>⚡</span> Instant Solve
+                Instant Solve
               </button>
               <button id="btn-scramble" class="control-btn" title="Generate and execute a random scramble">
-                <span>🔀</span> Scramble
+                Scramble
               </button>
               <button id="btn-reset-cube" class="control-btn" title="Reset cube to solved state">
-                <span>🔄</span> Solved
+                Solved
               </button>
               <button id="btn-invert-seq" class="control-btn" title="Invert the current sequence">
-                <span>🔁</span> Invert
+                Invert
               </button>
               <select id="preset-select" class="custom-select" title="Load algorithm preset">
                 <option value="" disabled selected>— Select Algorithm —</option>
@@ -318,7 +315,7 @@
         <!-- Sidebar Header -->
         <div class="sidebar-header">
           <div class="sidebar-title-group">
-            <span class="sidebar-icon">♟️</span>
+            <span class="sidebar-icon"></span>
             <span class="sidebar-title">Move History</span>
             <span id="history-step-badge" class="history-step-badge">Move 0 / 0</span>
           </div>
@@ -353,7 +350,7 @@
               <span>▶|</span>
             </button>
             <button id="btn-quick-bookmark" class="chess-nav-btn bookmark" title="Save Current State as Bookmark">
-              <span>⭐ Save</span>
+              <span>Save</span>
             </button>
           </div>
 
@@ -384,10 +381,10 @@
           <!-- History Action Utilities -->
           <div class="sidebar-bottom-bar">
             <button id="btn-copy-history" class="sidebar-action-btn" title="Copy full sequence to clipboard">
-              <span>📋</span> Copy Moves
+              Copy Moves
             </button>
             <button id="btn-clear-history" class="sidebar-action-btn danger" title="Clear move history">
-              <span>🗑️</span> Clear
+              Clear
             </button>
           </div>
         </div>
@@ -418,10 +415,10 @@
           <!-- Import / Export Actions -->
           <div class="sidebar-bottom-bar">
             <button id="btn-export-states" class="sidebar-action-btn" title="Export saved states to JSON file">
-              <span>📤</span> Export JSON
+              Export JSON
             </button>
             <button id="btn-import-states" class="sidebar-action-btn" title="Import saved states from JSON file">
-              <span>📥</span> Import JSON
+              Import JSON
             </button>
             <input type="file" id="import-states-file" accept=".json" style="display:none;" />
           </div>
@@ -498,7 +495,6 @@
       <div class="modal-card designer-card">
         <div class="modal-header">
           <div class="designer-modal-title">
-            <span>🎨</span>
             <h3>Cube Designer Studio</h3>
           </div>
           <button id="btn-close-designer" class="btn-close-modal">&times;</button>
@@ -583,10 +579,10 @@
             <div class="body-color-row">
               <input type="color" id="picker-color-body" class="color-picker-input" value="#121316" />
               <div class="body-preset-pills">
-                <button class="body-preset-pill active" data-color="#121316">⚫ Obsidian Black</button>
-                <button class="body-preset-pill" data-color="#f8f9fa">⚪ Arctic White</button>
-                <button class="body-preset-pill" data-color="#334155">🔘 Slate Titanium</button>
-                <button class="body-preset-pill" data-color="#ffd700">🟡 Gold Core</button>
+                <button class="body-preset-pill active" data-color="#121316">Obsidian Black</button>
+                <button class="body-preset-pill" data-color="#f8f9fa">Arctic White</button>
+                <button class="body-preset-pill" data-color="#334155">Slate Titanium</button>
+                <button class="body-preset-pill" data-color="#ffd700">Gold Core</button>
               </div>
             </div>
           </div>
@@ -647,14 +643,14 @@
       <div class="modal-card rebuilder-card">
         <div class="modal-header">
           <div class="rebuilder-title-group">
-            <h3 class="modal-title">🧩 3D Physical Cube Rebuilder</h3>
+            <h3 class="modal-title">3D Physical Cube Rebuilder</h3>
             <span class="rebuilder-subtitle">Rotate the 3D cube and click any sticker to paint directly in 3D!</span>
           </div>
           <div class="rebuilder-header-right">
             <div class="rebuilder-view-tabs">
-              <button id="btn-rebuilder-tab-3d" class="rebuilder-tab active" title="3D Interactive Cube View">🧊 3D Painter</button>
+              <button id="btn-rebuilder-tab-3d" class="rebuilder-tab active" title="3D Interactive Cube View">3D Painter</button>
               <button id="btn-rebuilder-tab-split" class="rebuilder-tab" title="Side-by-side 3D and 2D view">◫ Side-by-Side</button>
-              <button id="btn-rebuilder-tab-net" class="rebuilder-tab" title="Unfolded 2D net view">🗺️ 2D Net</button>
+              <button id="btn-rebuilder-tab-net" class="rebuilder-tab" title="Unfolded 2D net view">2D Net</button>
             </div>
             <button id="btn-close-rebuilder" class="btn-close-modal">&times;</button>
           </div>
@@ -671,20 +667,20 @@
             </div>
             <div class="rebuilder-quick-tools">
               <button id="btn-rebuilder-read-3d" class="util-btn" title="Extract current 3D cube state into net">
-                📥 Read Simulator
+                Read Simulator
               </button>
               <button id="btn-rebuilder-reset-solved" class="util-btn" title="Reset net to standard solved pattern">
-                🔄 Solved Cube
+                Solved Cube
               </button>
               <button id="btn-rebuilder-clear" class="util-btn" title="Clear all stickers to blank">
-                🧹 Clear
+                Clear
               </button>
             </div>
           </div>
 
           <!-- Live Validation Banner -->
           <div id="rebuilder-status-banner" class="rebuilder-status-banner valid">
-            <span class="status-icon">✅</span>
+            <span class="status-icon"></span>
             <div class="status-info">
               <span id="rebuilder-status-text" class="status-text">Valid Cube: exactly 9 facelets per color</span>
               <div id="rebuilder-status-details" class="status-details"></div>
@@ -711,9 +707,9 @@
 
               <!-- View Hint -->
               <div class="rebuilder-view-hint">
-                <span>🖱️ Drag to rotate view</span>
+                <span>Drag to rotate view</span>
                 <span>•</span>
-                <span>🎯 Click sticker to paint with active brush</span>
+                <span>Click sticker to paint with active brush</span>
               </div>
             </div>
 
@@ -735,13 +731,13 @@
           </div>
           <div class="rebuilder-footer-actions">
             <button id="btn-rebuilder-instant-solve" class="btn-save-confirm highlight-gold" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #000; font-weight: 700;">
-              ⚡ Instant Solve (Least Moves)
+              Instant Solve (Least Moves)
             </button>
             <button id="btn-rebuilder-apply-solve" class="btn-save-confirm highlight-solve" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
-              🧙‍♂️ Step-by-Step Guide
+              Step-by-Step Guide
             </button>
             <button id="btn-rebuilder-apply" class="btn-save-confirm" style="background: #2563eb;">
-              🚀 Apply to 3D Simulator
+              Apply to 3D Simulator
             </button>
           </div>
         </div>
@@ -753,11 +749,11 @@
       <div class="modal-card instant-solve-card">
         <div class="modal-header">
           <div class="instant-title-group">
-            <h3 class="modal-title">⚡ Instant Solve (Fewest Moves)</h3>
+            <h3 class="modal-title">Instant Solve (Fewest Moves)</h3>
             <span class="instant-subtitle">Optimal solution calculated with Kociemba's Two-Phase Algorithm</span>
           </div>
           <div class="modal-header-actions">
-            <button id="btn-instant-minimize" class="btn-mini-toggle" title="Toggle Compact Mode (keeps 3D cube fully visible)">🗗 Compact</button>
+            <button id="btn-instant-minimize" class="btn-mini-toggle" title="Toggle Compact Mode (keeps 3D cube fully visible)">Compact</button>
             <button id="btn-close-instant" class="btn-close-modal">&times;</button>
           </div>
         </div>
@@ -765,7 +761,7 @@
         <div class="instant-body">
           <!-- Summary Metrics Badges -->
           <div class="instant-badges-row">
-            <span id="instant-move-count" class="instant-count-pill">⚡ 21 Moves (Optimal)</span>
+            <span id="instant-move-count" class="instant-count-pill">21 Moves (Optimal)</span>
             <span id="instant-solve-time" class="instant-time-pill">Found in 24ms</span>
             <span id="instant-solve-method" class="instant-method-pill">Kociemba Two-Phase Algorithm</span>
           </div>
@@ -775,7 +771,7 @@
             <div class="instant-alg-header">
               <span class="instant-alg-label">Optimal Solving Sequence:</span>
               <button id="btn-copy-instant-alg" class="btn-copy-alg" title="Copy notation to clipboard">
-                📋 Copy Notation
+                Copy Notation
               </button>
             </div>
             <div id="instant-algorithm-text" class="instant-alg-box">
@@ -807,7 +803,7 @@
                 ⏭ Next Move
               </button>
               <button id="btn-instant-reset" class="stepper-btn" title="Reset to start of sequence">
-                🔄 Reset
+                Reset
               </button>
             </div>
 
@@ -820,14 +816,14 @@
                 <option value="350">Slow (350ms)</option>
               </select>
               <button id="btn-instant-jump-solved" class="stepper-btn highlight-all" title="Instantly complete the solve in 0ms">
-                ⚡ Jump to Solved
+                Jump to Solved
               </button>
             </div>
           </div>
 
           <!-- Efficiency comparison card -->
           <div class="instant-efficiency-card">
-            <span class="efficiency-icon">💡</span>
+            <span class="efficiency-icon"></span>
             <span id="instant-efficiency-text" class="efficiency-text">
               Kociemba Optimal algorithm solves in <strong>~20 moves</strong> compared to Layer-by-Layer beginner method (typically 50–70 moves), reducing turns by over <strong>60%</strong>!
             </span>
@@ -841,7 +837,7 @@
       <div class="modal-card solver-guide-card">
         <div class="modal-header">
           <div class="solver-title-group">
-            <h3 class="modal-title">🧙‍♂️ Step-by-Step Solution Guide</h3>
+            <h3 class="modal-title">Step-by-Step Solution Guide</h3>
             <span id="solver-puzzle-badge" class="solver-badge">3×3 CFOP / Beginner Method</span>
           </div>
           <div class="solver-header-controls">
@@ -870,11 +866,11 @@
 
             <div class="stage-description-box">
               <div class="stage-goal-row">
-                <span class="goal-label">🎯 Goal:</span>
+                <span class="goal-label">Goal:</span>
                 <span id="stage-goal-text" class="goal-text">Form a white cross on the bottom face with matching side colors.</span>
               </div>
               <div class="stage-coach-row">
-                <span class="coach-icon">💡</span>
+                <span class="coach-icon"></span>
                 <p id="stage-coach-text" class="coach-text">Inspect your physical cube for white edges...</p>
               </div>
             </div>
@@ -903,7 +899,7 @@
                   ⏭ Next Move
                 </button>
                 <button id="btn-solver-reset-stage" class="stepper-btn" title="Reset to start of this stage">
-                  🔄 Reset Step
+                  Reset Step
                 </button>
               </div>
 
@@ -915,7 +911,7 @@
                   <option value="100">Fast (2.5×)</option>
                 </select>
                 <button id="btn-solver-solve-all" class="stepper-btn highlight-all" title="Execute all remaining steps sequentially on 3D cube">
-                  ⚡ Auto-Solve All
+                  Auto-Solve All
                 </button>
               </div>
             </div>
@@ -925,7 +921,7 @@
           <div id="special-puzzle-coach" class="special-puzzle-coach">
             <div class="coach-accordion-header" id="coach-accordion-toggle">
               <div class="coach-header-left">
-                <span class="coach-icon">🧩</span>
+                <span class="coach-icon"></span>
                 <span class="coach-acc-title">Specialized Puzzle Strategies & Parity Solutions</span>
               </div>
               <span id="coach-acc-chevron" class="coach-acc-chevron">▼</span>
@@ -946,7 +942,7 @@
     <div class="modal-card custom-cube-card">
       <div class="modal-header">
         <div class="custom-cube-title-group">
-          <h3 class="modal-title">🛠️ Custom Cube Builder</h3>
+          <h3 class="modal-title">Custom Cube Builder</h3>
           <span class="custom-cube-subtitle">Create any custom cube or cuboid with custom dimensions (e.g. 3×3×4, 2×2×3, 3×3×5, etc.)</span>
         </div>
         <button id="btn-close-custom-builder" class="btn-close-modal">&times;</button>
@@ -1004,7 +1000,7 @@
         <div class="custom-section">
           <div class="custom-code-header">
             <label class="custom-label">Easy JavaScript Code (Define in code):</label>
-            <button id="btn-copy-cube-code" class="btn-copy-code" title="Copy JavaScript code">📋 Copy Code</button>
+            <button id="btn-copy-cube-code" class="btn-copy-code" title="Copy JavaScript code">Copy Code</button>
           </div>
           <pre id="custom-code-preview" class="custom-code-preview"><code>definePuzzle({
   id: 'cube3x3x4',
@@ -1017,7 +1013,7 @@
 
       <div class="custom-cube-footer">
         <button id="btn-create-custom-cube" class="btn-save-confirm highlight-gold" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
-          🚀 Build & Play Puzzle
+          Build & Play Puzzle
         </button>
       </div>
     </div>
@@ -1035,6 +1031,11 @@
   <script src="mixup_solver.js"></script>
   <script src="solver.js"></script>
   <script src="cube.js"></script>
+  <script src="rebuilder_painter.js"></script>
+  <script src="playback_controller.js"></script>
+  <script src="rebuilder_controller.js"></script>
+  <script src="instant_controller.js"></script>
+  <script src="guide_controller.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

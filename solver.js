@@ -316,7 +316,7 @@ const CUBE4_STAGE_TEXT = {
     algReference: "OLL: Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw' | PLL: 2R2 U2 2R2 Uw2 2R2 Uw2"
   },
   cube4_3x3: {
-    badge: 'Solved! 🏆',
+    badge: 'Solved',
     goal: 'With centres solved and edges paired, solve the cube like a 3×3.',
     explanation: 'Corners and paired edges are now solved with ordinary outer-layer turns (computed with the two-phase algorithm).',
     algReference: 'Standard 3×3 solve (outer turns only)'
@@ -353,7 +353,7 @@ const GuideBuilder = {
           mixup_centres: { badge: 'Centres', goal: 'Put the six centres into the standard 3×3 frame.', explanation: 'A centre that sits in the wrong place swaps roles with an edge through a 45° slice turn, then goes back into its own slot.', algReference: "M45 U2 M45 (centre/edge role swap)" },
           mixup_edges: { badge: 'Edges', goal: 'Turn every edge piece so its stickers face outwards.', explanation: 'Edge pieces can be rotated by 90° in their slot without parity using the conjugated edge twist.', algReference: "M45' U M E M' U' M E' M45'" },
           mixup_parity: { badge: 'Parity', goal: 'Fix an edge flip or corner swap that a true 3×3 cannot have.', explanation: 'Edge twist (90° rotations) or the corner-swap algorithm fix the parity, then the shape is rebuilt.', algReference: 'Edge twist / corner swap' },
-          mixup_3x3: { badge: 'Solved! 🏆', goal: 'The cube is a true 3×3 now: solve it normally.', explanation: 'Outer-layer turns only (two-phase algorithm).', algReference: 'Standard 3×3 solve' }
+          mixup_3x3: { badge: 'Solved', goal: 'The cube is a true 3×3 now: solve it normally.', explanation: 'Outer-layer turns only (two-phase algorithm).', algReference: 'Standard 3×3 solve' }
         };
         stages = r.stages.map((s) => stage(s.id, s.title, s.moves, TEXT[s.id] || {}));
       } else if (type === 'mixup') {
@@ -434,7 +434,7 @@ const PUZZLE_GUIDES = {
     ]
   },
   mirror: {
-    title: "🪞 Mirror / Bump Cube Solution Guide",
+    title: "Mirror / Bump Cube Solution Guide",
     difficulty: "Hard (Shape-Recognition)",
     stagesCount: 7,
     summary: "Mechanically 100% identical to a standard 3×3 speedcube! Solved strictly by geometry and piece dimensions instead of colors.",
@@ -446,7 +446,7 @@ const PUZZLE_GUIDES = {
     ]
   },
   fisher: {
-    title: "🐟 Tony Fisher 45° Shape-Mod Guide",
+    title: "Tony Fisher 45° Shape-Mod Guide",
     difficulty: "Very Hard (Shape & Parities)",
     stagesCount: 7,
     summary: "A 3×3 core rotated 45° around the vertical Y axis. Corners act as edges, edges act as corners, and single-color square centers have visible 90° orientation!",
@@ -457,7 +457,7 @@ const PUZZLE_GUIDES = {
     ]
   },
   mixup: {
-    title: "🔀 WitEden & Oskar Mixup 3×3 Solution Guide",
+    title: "WitEden & Oskar Mixup 3×3 Solution Guide",
     difficulty: "Master (45° Jumbling & Orbit Interchanges)",
     stagesCount: 3,
     summary: "Invented by Oskar van Deventer. 45° slice turns allow centers and edges to swap orbits and interchange physical roles!",

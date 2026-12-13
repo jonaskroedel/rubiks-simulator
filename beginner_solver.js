@@ -364,7 +364,7 @@
       }
       for (let i = 0; i < 4 && !m.isSolved(this.state); i++) { this.run(['U']); toks.push('U'); }
       if (!m.isSolved(this.state)) throw new Error('Final orientation failed');
-      push('stage7_orient_corners', 'Step 7: Orient Final Corners', 'Solved! 🏆',
+      push('stage7_orient_corners', 'Step 7: Orient Final Corners', 'Solved',
         "Twist the last yellow corners in place to finish the cube.",
         "Put an unsolved corner at the front-right of the top layer and repeat R' D' R D until its yellow sticker faces up. Then turn ONLY the top layer to bring the next corner there. The rest looks scrambled in between - that is normal!",
         "R' D' R D (repeat)", simplify(m, toks));
@@ -434,7 +434,7 @@
       let sol3 = bidirectional(this.tr.tuple(this.state, this.cornerPieces), this.tr.goalTuple(this.cornerPieces), this.moves, 7);
       if (!sol3) throw new Error('2x2 PBL search failed');
       sol3 = simplify(m, sol3); this.state = m.applySequence(this.state, sol3);
-      stages.push(stageInfo('cube2_stage3', 'Step 3: Permute Both Layers (PBL Solve)', 'Solved! 🏆',
+      stages.push(stageInfo('cube2_stage3', 'Step 3: Permute Both Layers (PBL Solve)', 'Solved',
         'Swap the corners to complete the entire 2x2.',
         'Finish by permuting the corners (adjacent swap, e.g. the T-Perm, or a diagonal swap). The sequence below is the shortest one for your position.',
         "T-Perm: R U R' U' R' F R2 U' R' U' R U R' F'", sol3));

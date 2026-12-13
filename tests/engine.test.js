@@ -12,6 +12,7 @@ for (let t = 0; t < 300; t++) {
   if (JSON.stringify(s) !== JSON.stringify(exp)) { bad++; if (bad < 3) console.log('MISMATCH', seq.join(' ')); }
 }
 console.log('3x3 engine vs VirtualCube mismatches:', bad);
+require('assert').strictEqual(bad, 0, '3x3 engine disagrees with VirtualCube');
 // each move has order 4 / inverse works on 4x4 and cuboid
 for (const d of [[2,2,2],[4,4,4],[3,4,3],[3,5,3],[2,3,2]]) {
   const mm = new PuzzleModel(d); let ok = true;
@@ -25,4 +26,5 @@ for (const d of [[2,2,2],[4,4,4],[3,4,3],[3,5,3],[2,3,2]]) {
     if (JSON.stringify(a)!==JSON.stringify(b)) { ok=false; console.log('token mismatch', d, t); }
   }
   console.log(d.join('x'), 'moves ok:', ok, 'stickers', mm.n);
+  require('assert').ok(ok, d.join('x') + ' move check failed');
 }
